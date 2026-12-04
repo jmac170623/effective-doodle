@@ -1129,9 +1129,17 @@
     var viewMonth = today.getMonth();
     var selectedTime = null;
 
+    var minFromInput = input.dataset.minFrom ? document.getElementById(input.dataset.minFrom) : null;
+    function getMinDate() {
+      if (!minFromInput || !minFromInput.dataset.iso) return null;
+      var d = new Date(minFromInput.dataset.iso + "T00:00:00");
+      return isNaN(d.getTime()) ? null : d;
+    }
+
     function render() {
       monthLabel.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
       grid.innerHTML = "";
+      var minDate = getMinDate();
       var firstDay = new Date(viewYear, viewMonth, 1);
       var startOffset = (firstDay.getDay() + 6) % 7;
       var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -1149,7 +1157,7 @@
         btn.textContent = day;
         if (cellTime === today.getTime()) btn.classList.add("is-today");
         if (selectedTime === cellTime) btn.classList.add("is-selected");
-        if (cellTime < today.getTime()) {
+        if (cellTime < today.getTime() || (minDate && cellTime <= minDate.getTime())) {
           btn.disabled = true;
           btn.classList.add("is-disabled");
         }
@@ -1165,11 +1173,25 @@
       for (var d = 1; d <= daysInMonth; d++) _loop(d);
     }
 
+    if (minFromInput) {
+      minFromInput.addEventListener("change", function () {
+        var minDate = getMinDate();
+        if (selectedTime !== null && minDate && selectedTime <= minDate.getTime()) {
+          selectedTime = null;
+          input.value = "";
+          delete input.dataset.iso;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (wrapper.classList.contains("open")) render();
+      });
+    }
+
     function openPanel() {
       closeAllPoppers(wrapper);
       wrapper.classList.add("open");
-      viewYear = (selectedTime ? new Date(selectedTime) : today).getFullYear();
-      viewMonth = (selectedTime ? new Date(selectedTime) : today).getMonth();
+      var anchor = selectedTime ? new Date(selectedTime) : (getMinDate() || today);
+      viewYear = anchor.getFullYear();
+      viewMonth = anchor.getMonth();
       render();
       positionPanelHorizontally(wrapper, panel);
     }
