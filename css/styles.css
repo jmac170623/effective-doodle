@@ -821,6 +821,19 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   pointer-events: none;
 }
 .custom-destination-option.is-status:hover { background: none; }
+.custom-destination-option.has-badge { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.destination-option-text { overflow: hidden; flex: 1 1 auto; min-width: 0; }
+.live-badge {
+  flex-shrink: 0;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--gold-light);
+  color: var(--gold-dark);
+}
 
 input.text-hidden { color: transparent; }
 .destination-display {

@@ -712,6 +712,7 @@
 
     var liveQuery = "";
     var liveTimer = null;
+    var showLiveBadge = input.dataset.liveSearch === "true";
 
     function renderList(names) {
       listbox.innerHTML = "";
@@ -719,7 +720,19 @@
         var li = document.createElement("li");
         li.className = "custom-destination-option";
         li.setAttribute("role", "option");
-        setupMarqueeText(li, name);
+        if (showLiveBadge && LIVE_SEARCH_DESTINATIONS.indexOf(name.toLowerCase()) !== -1) {
+          li.classList.add("has-badge");
+          var textSpan = document.createElement("span");
+          textSpan.className = "destination-option-text";
+          li.appendChild(textSpan);
+          setupMarqueeText(textSpan, name);
+          var badge = document.createElement("span");
+          badge.className = "live-badge";
+          badge.textContent = "Live";
+          li.appendChild(badge);
+        } else {
+          setupMarqueeText(li, name);
+        }
         li.addEventListener("click", function () {
           input.value = name;
           closePanel();
