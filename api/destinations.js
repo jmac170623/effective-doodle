@@ -21,10 +21,16 @@ module.exports = async function handler(req, res) {
 
   try {
     const upstream = await fetch(
-      "https://autosuggest.travel.zentrumhub.com/api/locationcontent/autosuggest?term=" + encodeURIComponent(term)
+      "https://autosuggest.travel.zentrumhub.com/api/locations/locationcontent/autosuggest?term=" + encodeURIComponent(term),
+      { headers: { accountId: process.env.ZENTRUMHUB_ACCOUNT_ID } }
     );
 
     if (!upstream.ok) {
+      if (req.query && req.query.debug) {
+        const text = await upstream.text().catch(function () { return ""; });
+        res.status(200).json({ suggestions: [], debugStatus: upstream.status, debugBody: text.slice(0, 500) });
+        return;
+      }
       res.status(200).json({ suggestions: [] });
       return;
     }
@@ -46,6 +52,6 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "public, max-age=60");
     res.status(200).json({ suggestions: suggestions });
   } catch (err) {
-    res.status(200).json({ suggestions: [] });
+    res.status(200).json({ suggestions: [], debugError: req.query && req.query.debug ? err.message : undefined });
   }
 };
