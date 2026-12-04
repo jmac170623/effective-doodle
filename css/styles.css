@@ -798,6 +798,12 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   text-overflow: ellipsis;
 }
 .custom-destination-option:hover { background: var(--cream-alt); }
+.custom-destination-option.is-status {
+  cursor: default;
+  color: var(--text-muted, #8a8a8a);
+  pointer-events: none;
+}
+.custom-destination-option.is-status:hover { background: none; }
 
 input.text-hidden { color: transparent; }
 .destination-display {

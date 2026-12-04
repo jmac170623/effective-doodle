@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  /* The site itself is static (GitHub Pages); live data comes from our Vercel backend,
+     which is the only place the ZentrumHub API key lives. */
+  var API_BASE = "https://effective-doodle-git-claude-code-cf076c-trade-website-generator.vercel.app";
+
   document.getElementById("year").textContent = new Date().getFullYear();
 
   /* ---------- Mobile nav toggle ---------- */
@@ -670,13 +674,12 @@
     listbox.setAttribute("role", "listbox");
     wrapper.appendChild(listbox);
 
-    function render(query) {
-      var q = (query || "").trim().toLowerCase();
-      var matches = q
-        ? POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; })
-        : POPULAR_DESTINATIONS;
+    var liveQuery = "";
+    var liveTimer = null;
+
+    function renderList(names) {
       listbox.innerHTML = "";
-      matches.forEach(function (name) {
+      names.forEach(function (name) {
         var li = document.createElement("li");
         li.className = "custom-destination-option";
         li.setAttribute("role", "option");
@@ -688,7 +691,61 @@
         });
         listbox.appendChild(li);
       });
-      return matches.length;
+      return names.length;
+    }
+
+    function renderStatus(text) {
+      listbox.innerHTML = "";
+      var li = document.createElement("li");
+      li.className = "custom-destination-option is-status";
+      li.setAttribute("role", "presentation");
+      li.textContent = text;
+      listbox.appendChild(li);
+      return 1;
+    }
+
+    function localMatches(q) {
+      return POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; });
+    }
+
+    function fetchLiveDestinations(q, callback) {
+      fetch(API_BASE + "/api/destinations?term=" + encodeURIComponent(q))
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var suggestions = data && Array.isArray(data.suggestions) ? data.suggestions : [];
+          callback(suggestions.map(function (s) { return s.fullName || s.name; }).filter(Boolean));
+        })
+        .catch(function () { callback(null); });
+    }
+
+    function render(query) {
+      var q = (query || "").trim().toLowerCase();
+      liveQuery = q;
+      clearTimeout(liveTimer);
+
+      if (!q) return renderList(POPULAR_DESTINATIONS);
+
+      var matches = localMatches(q);
+      if (q.length < 3) return renderList(matches);
+
+      renderList(matches.length ? matches : []);
+      if (!matches.length) renderStatus("Searching…");
+
+      liveTimer = setTimeout(function () {
+        fetchLiveDestinations(q, function (names) {
+          if (liveQuery !== q) return;
+          if (names && names.length) {
+            renderList(names);
+          } else if (matches.length) {
+            renderList(matches);
+          } else {
+            renderStatus("No matches found");
+          }
+          positionPanelHorizontally(wrapper, listbox);
+        });
+      }, 250);
+
+      return matches.length || 1;
     }
 
     function openPanel() {
