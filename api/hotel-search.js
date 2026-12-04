@@ -106,9 +106,10 @@ module.exports = async function handler(req, res) {
     const availability = await availabilityRes.json();
     const hotels = Array.isArray(availability.hotels) ? availability.hotels : [];
     const currency = availability.currency || "USD";
+    const token = availability.token || null;
 
     if (!hotels.length) {
-      res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, results: [] });
+      res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, token, results: [] });
       return;
     }
 
@@ -156,7 +157,7 @@ module.exports = async function handler(req, res) {
     });
 
     res.setHeader("Cache-Control", "public, max-age=60");
-    res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, results });
+    res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, token, results });
   } catch (err) {
     res.status(502).json({ error: "The hotel search failed to load. Please try again." });
   }
