@@ -170,6 +170,7 @@ function renderResults(data) {
   document.getElementById("resultsTitle").textContent = destination;
   document.getElementById("resultsSubtitle").textContent =
     formatDate(checkIn) + " – " + formatDate(checkOut) + (guestsLabel ? " · " + guestsLabel : "");
+  document.title = destination + " | 365 Travel";
 
   var url = API_BASE + "/api/hotel-search?" + new URLSearchParams({
     destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies
