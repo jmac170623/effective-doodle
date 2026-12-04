@@ -4,6 +4,7 @@ const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "ht
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
   if (ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
   }
