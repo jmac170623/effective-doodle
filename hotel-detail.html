@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel Rooms &amp; Rates | 365 Travel</title>
+<meta name="description" content="Live room availability and rates from 365 Travel.">
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23f8f5ef%22 stroke=%22%23b6904f%22 stroke-width=%224%22/><path d=%22M50 18 L59 41 L82 50 L59 59 L50 82 L41 59 L18 50 L41 41 Z%22 fill=%22%2396772f%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=20261204a">
+<style>
+  .hotel-head { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 32px; flex-wrap: wrap; }
+  .hotel-head-photo { width: 180px; height: 140px; border-radius: 16px; overflow: hidden; flex-shrink: 0; background: linear-gradient(135deg, #2c3e50, #4c6a7a); }
+  .hotel-head-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .room-card {
+    background: #fff; border-radius: 18px; box-shadow: var(--shadow);
+    padding: 22px 24px; margin-bottom: 18px;
+  }
+  .room-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .room-facilities { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 16px; }
+  .room-facility {
+    font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px; background: var(--cream-alt); color: var(--muted);
+  }
+  .rate-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 14px 0; border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .rate-row:first-of-type { border-top: none; }
+  .rate-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">✦</span>
+      <span class="logo-text"><em>365</em> Travel</span>
+    </a>
+    <div class="header-actions">
+      <a href="#" id="backLink" class="btn btn-outline">Back to results</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section">
+    <div class="container">
+      <div class="hotel-head">
+        <div class="hotel-head-photo" id="hotelPhoto"></div>
+        <div>
+          <span class="eyebrow">Live sandbox rooms &amp; rates</span>
+          <h1 id="hotelName">Loading…</h1>
+          <p class="muted" id="hotelSubtitle"></p>
+        </div>
+      </div>
+
+      <div id="roomsBody">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-bottom">
+    <p>&copy; <span id="year"></span> 365 Travel. All rights reserved.</p>
+    <ul class="footer-legal">
+      <li><a href="privacy.html">Privacy Policy</a></li>
+      <li><a href="terms.html">Terms of Service</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+var API_BASE = "https://effective-doodle-git-claude-code-cf076c-trade-website-generator.vercel.app";
+
+function formatDate(iso) {
+  if (!iso) return "";
+  var d = new Date(iso + "T00:00:00");
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function renderState(title, message) {
+  document.getElementById("roomsBody").innerHTML =
+    '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) + '</p></div>';
+}
+
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var hotelId = params.get("hotelId");
+  var token = params.get("token");
+  var name = params.get("name") || "This hotel";
+  var heroImage = params.get("heroImage") || "";
+  var destination = params.get("destination") || "";
+  var checkIn = params.get("checkIn") || "";
+  var checkOut = params.get("checkOut") || "";
+  var guestsLabel = params.get("guestsLabel") || "";
+
+  var backParams = new URLSearchParams({ destination: destination, checkIn: checkIn, checkOut: checkOut, guestsLabel: guestsLabel });
+  document.getElementById("backLink").href = "search-results.html?" + backParams.toString();
+
+  document.title = name + " | 365 Travel";
+  document.getElementById("hotelName").textContent = name;
+  document.getElementById("hotelSubtitle").textContent =
+    destination + (checkIn ? " · " + formatDate(checkIn) + " – " + formatDate(checkOut) : "") + (guestsLabel ? " · " + guestsLabel : "");
+  if (heroImage) {
+    document.getElementById("hotelPhoto").innerHTML = '<img src="' + escapeHtml(heroImage) + '" alt="">';
+  }
+
+  if (!hotelId || !token) {
+    renderState("This search has expired", "Please go back to search results and try again.");
+    return;
+  }
+
+  var url = API_BASE + "/api/hotel-rooms?" + new URLSearchParams({ hotelId: hotelId, token: token }).toString();
+
+  fetch(url)
+    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+    .then(function (r) {
+      if (!r.ok) {
+        renderState("Couldn't load rooms", r.body && r.body.error ? r.body.error : "Please go back and try again.");
+        return;
+      }
+      var rooms = r.body.rooms || [];
+      if (!rooms.length) {
+        renderState("No rooms available", "Try different dates, or get in touch and we'll look into it for you.");
+        return;
+      }
+      var html = "";
+      rooms.forEach(function (room) {
+        html += '<article class="room-card"><h3>' + escapeHtml(room.name) + '</h3>';
+        if (room.beds) html += '<p class="muted">' + escapeHtml(room.beds) + '</p>';
+        if (room.facilities && room.facilities.length) {
+          html += '<div class="room-facilities">' +
+            room.facilities.map(function (f) { return '<span class="room-facility">' + escapeHtml(f) + '</span>'; }).join("") +
+            '</div>';
+        }
+        room.rates.forEach(function (rate) {
+          var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
+            formatDate(checkIn) + " – " + formatDate(checkOut) + ", $" + Math.round(rate.totalRate) + ").";
+          html += '<div class="rate-row">' +
+            '<div class="rate-tags">' +
+              (rate.refundable ? '<span class="result-tag">Refundable</span>' : '<span class="result-tag">Non-refundable</span>') +
+              (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
+            '</div>' +
+            '<span class="price">$' + Math.round(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
+            '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
+          '</div>';
+        });
+        html += '</article>';
+      });
+      document.getElementById("roomsBody").innerHTML = html;
+    })
+    .catch(function () {
+      renderState("Couldn't load rooms", "Please check your connection and try again.");
+    });
+})();
+</script>
+</body>
+</html>

@@ -513,6 +513,16 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .rating-text { display: flex; flex-direction: column; line-height: 1.25; }
 .rating-text strong { font-size: .8rem; font-weight: 600; color: var(--ink); }
 
+/* ---------- Shared: live search results / room-rate pages ---------- */
+.result-tag {
+  font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 999px; background: var(--cream-alt); color: var(--muted);
+}
+.results-state { text-align: center; padding: 60px 20px; }
+.results-state p { max-width: 42ch; margin: 10px auto 0; }
+.skeleton-card { height: 120px; border-radius: 18px; background: var(--cream-alt); animation: skeletonPulse 1.4s ease-in-out infinite; margin-bottom: 18px; }
+@keyframes skeletonPulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+
 /* ---------- About / testimonials ---------- */
 .about-grid {
   display: grid;

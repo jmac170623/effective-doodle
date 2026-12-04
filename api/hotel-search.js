@@ -35,7 +35,8 @@ module.exports = async function handler(req, res) {
   }
 
   const q = req.query || {};
-  const destination = resolveDestination(q.destination);
+  const destinationRaw = q.destination;
+  const destination = resolveDestination(destinationRaw);
   const checkIn = q.checkIn;
   const checkOut = q.checkOut;
   let occupancies;
@@ -109,7 +110,7 @@ module.exports = async function handler(req, res) {
     const token = availability.token || null;
 
     if (!hotels.length) {
-      res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, token, results: [] });
+      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [] });
       return;
     }
 
@@ -157,7 +158,7 @@ module.exports = async function handler(req, res) {
     });
 
     res.setHeader("Cache-Control", "public, max-age=60");
-    res.status(200).json({ destination: destination.name, checkIn, checkOut, currency, token, results });
+    res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results });
   } catch (err) {
     res.status(502).json({ error: "The hotel search failed to load. Please try again." });
   }

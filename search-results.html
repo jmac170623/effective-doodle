@@ -20,17 +20,10 @@
   .result-photo { padding: 0; overflow: hidden; background: linear-gradient(135deg, #2c3e50, #4c6a7a); }
   .result-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .result-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-  .result-tag {
-    font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
-    padding: 4px 9px; border-radius: 999px; background: var(--cream-alt); color: var(--muted);
-  }
-  .results-state { text-align: center; padding: 60px 20px; }
-  .results-state p { max-width: 42ch; margin: 10px auto 0; }
   .results-skeleton { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
   @media (max-width: 900px) { .results-skeleton { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 650px) { .results-skeleton { grid-template-columns: 1fr; } }
-  .skeleton-card { height: 290px; border-radius: 20px; background: var(--cream-alt); animation: skeletonPulse 1.4s ease-in-out infinite; }
-  @keyframes skeletonPulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+  .results-skeleton .skeleton-card { height: 290px; }
 </style>
 </head>
 <body>
@@ -119,8 +112,10 @@ function renderResults(data) {
     var photo = h.heroImage
       ? '<img src="' + escapeHtml(h.heroImage) + '" alt="" loading="lazy" onerror="this.closest(\'.result-photo\').style.background=\'linear-gradient(135deg,#2c3e50,#4c6a7a)\'; this.remove();">'
       : "";
-    var enquireMsg = "I'd like to book: " + h.name + " (" + data.destination + ", " +
-      formatDate(data.checkIn) + " – " + formatDate(data.checkOut) + ").";
+    var detailParams = new URLSearchParams({
+      hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
+      destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
+    });
     html +=
       '<article class="dest-card result-card">' +
         '<div class="dest-photo result-photo">' + photo + '</div>' +
@@ -133,7 +128,7 @@ function renderResults(data) {
           '</div>' +
           '<div class="dest-foot">' +
             '<span class="price">From <span class="price-amount">$' + Math.round(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
-            '<a class="btn btn-outline" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
+            '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
           '</div>' +
         '</div>' +
       '</article>';
@@ -171,6 +166,7 @@ function renderResults(data) {
         renderState("Couldn't load results", r.body && r.body.error ? r.body.error : "Please try again shortly.");
         return;
       }
+      r.body.guestsLabel = guestsLabel;
       renderResults(r.body);
     })
     .catch(function () {
