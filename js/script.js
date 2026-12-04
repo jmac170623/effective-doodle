@@ -233,6 +233,14 @@
     flights: "flightsTo",
     bundle: "bundleDestination"
   };
+  // Live search currently only covers this curated set of destinations
+  // (real-time destination lookup is blocked on ZentrumHub's end).
+  var LIVE_SEARCH_DESTINATIONS = [
+    "london, uk", "paris, france", "new york, usa", "dubai, uae", "rome, italy",
+    "santorini, greece", "amalfi coast, italy", "bali, indonesia", "courchevel, france",
+    "seychelles", "kyoto, japan", "cape town, south africa"
+  ];
+
   heroSearch.addEventListener("submit", function (e) {
     e.preventDefault();
     var activeTab = document.querySelector(".search-tab.active");
@@ -240,6 +248,24 @@
     var fieldId = primaryFieldByTab[tabName];
     var field = fieldId ? document.getElementById(fieldId) : null;
     var destination = field ? field.value.trim() : "";
+
+    if (tabName === "stays" && LIVE_SEARCH_DESTINATIONS.indexOf(destination.toLowerCase()) !== -1) {
+      var checkInEl = document.getElementById("staysCheckin");
+      var checkOutEl = document.getElementById("staysCheckout");
+      var guestsEl = document.getElementById("staysGuests");
+      if (checkInEl && checkInEl.dataset.iso && checkOutEl && checkOutEl.dataset.iso) {
+        var params = new URLSearchParams({
+          destination: destination,
+          checkIn: checkInEl.dataset.iso,
+          checkOut: checkOutEl.dataset.iso,
+          occupancies: (guestsEl && guestsEl.dataset.occupancies) || "",
+          guestsLabel: (guestsEl && guestsEl.value) || ""
+        });
+        window.location.href = "search-results.html?" + params.toString();
+        return;
+      }
+    }
+
     document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
     var status = document.getElementById("formStatus");
     if (destination) {
@@ -256,6 +282,16 @@
   /* ---------- Contact form validation ---------- */
   var contactForm = document.getElementById("contactForm");
   var formStatus = document.getElementById("formStatus");
+
+  /* ---------- Prefill from a search-results "Enquire" link ---------- */
+  (function () {
+    var enquire = new URLSearchParams(window.location.search).get("enquire");
+    if (!enquire) return;
+    document.getElementById("message").value = enquire;
+    formStatus.textContent = "Noted. Add any extra details below and our team will get back to you.";
+    formStatus.className = "form-status success";
+    document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
+  })();
 
   function showFieldError(fieldId, message) {
     var field = document.getElementById(fieldId);
