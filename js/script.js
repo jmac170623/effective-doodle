@@ -253,12 +253,33 @@
       var checkInEl = document.getElementById("staysCheckin");
       var checkOutEl = document.getElementById("staysCheckout");
       var guestsEl = document.getElementById("staysGuests");
+      var occupanciesRaw = (guestsEl && guestsEl.dataset.occupancies) || "";
+      var missingChildAge = false;
+      try {
+        missingChildAge = JSON.parse(occupanciesRaw || "[]").some(function (room) {
+          return (room.childAges || []).some(function (age) { return !age; });
+        });
+      } catch (err) { missingChildAge = false; }
+
+      var guestsErrorEl = document.getElementById("staysGuestsError");
+      if (missingChildAge) {
+        if (guestsErrorEl) guestsErrorEl.textContent = "Please pick an age for each child before searching.";
+        var guestsField = guestsEl && guestsEl.closest(".hero-field");
+        if (guestsField) {
+          guestsField.classList.add("has-error");
+          guestsField.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        return;
+      }
+      if (guestsErrorEl) guestsErrorEl.textContent = "";
+      if (guestsEl) guestsEl.closest(".hero-field").classList.remove("has-error");
+
       if (checkInEl && checkInEl.dataset.iso && checkOutEl && checkOutEl.dataset.iso) {
         var params = new URLSearchParams({
           destination: destination,
           checkIn: checkInEl.dataset.iso,
           checkOut: checkOutEl.dataset.iso,
-          occupancies: (guestsEl && guestsEl.dataset.occupancies) || "",
+          occupancies: occupanciesRaw,
           guestsLabel: (guestsEl && guestsEl.value) || ""
         });
         window.location.href = "search-results.html?" + params.toString();
@@ -278,6 +299,16 @@
       status.className = "form-status success";
     }
   });
+
+  var staysGuestsInput = document.getElementById("staysGuests");
+  if (staysGuestsInput) {
+    staysGuestsInput.addEventListener("change", function () {
+      var el = document.getElementById("staysGuestsError");
+      if (el) el.textContent = "";
+      var field = staysGuestsInput.closest(".hero-field");
+      if (field) field.classList.remove("has-error");
+    });
+  }
 
   /* ---------- Contact form validation ---------- */
   var contactForm = document.getElementById("contactForm");
@@ -1019,6 +1050,7 @@
             renderAgeOptions(sel, age);
             sel.addEventListener("change", function () {
               room.childAges[childIndex] = sel.value;
+              sync();
             });
             agesGrid.appendChild(sel);
           });
