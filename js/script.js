@@ -845,6 +845,9 @@
     function sync() {
       var text = summary();
       input.value = text;
+      input.dataset.occupancies = JSON.stringify(state.map(function (r) {
+        return { numOfAdults: r.adults, childAges: r.childAges };
+      }));
       setupMarqueeText(label, text);
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
