@@ -113,9 +113,17 @@
         if (other !== select) other.value = select.value;
       });
       applyCurrency(select.value);
+      try { localStorage.setItem("currency", select.value); } catch (e) { /* ignore */ }
     });
   });
-  if (currencySelects.length) applyCurrency(currencySelects[0].value);
+  if (currencySelects.length) {
+    var storedCurrency = null;
+    try { storedCurrency = localStorage.getItem("currency"); } catch (e) { /* ignore */ }
+    if (storedCurrency && currencyRates[storedCurrency]) {
+      currencySelects.forEach(function (select) { select.value = storedCurrency; });
+    }
+    applyCurrency(currencySelects[0].value);
+  }
 
   /* ---------- Scroll-reveal animations ---------- */
   var revealEls = Array.prototype.slice.call(document.querySelectorAll(".reveal"));

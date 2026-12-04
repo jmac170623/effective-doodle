@@ -84,6 +84,19 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 var API_BASE = "https://effective-doodle-git-claude-code-cf076c-trade-website-generator.vercel.app";
 
+var CURRENCY_RATES = {
+  USD: { rate: 1, symbol: "$" },
+  GBP: { rate: 0.79, symbol: "£" },
+  EUR: { rate: 0.92, symbol: "€" },
+  AUD: { rate: 1.52, symbol: "A$" }
+};
+function formatPrice(usdAmount) {
+  var stored = null;
+  try { stored = localStorage.getItem("currency"); } catch (e) { /* ignore */ }
+  var currency = CURRENCY_RATES[stored] || CURRENCY_RATES.GBP;
+  return currency.symbol + Math.round(usdAmount * currency.rate).toLocaleString();
+}
+
 function formatDate(iso) {
   if (!iso) return "";
   var d = new Date(iso + "T00:00:00");
@@ -154,13 +167,13 @@ function renderState(title, message) {
         }
         room.rates.forEach(function (rate) {
           var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
-            formatDate(checkIn) + " – " + formatDate(checkOut) + ", $" + Math.round(rate.totalRate) + ").";
+            formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
           html += '<div class="rate-row">' +
             '<div class="rate-tags">' +
               (rate.refundable ? '<span class="result-tag">Refundable</span>' : '<span class="result-tag">Non-refundable</span>') +
               (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
             '</div>' +
-            '<span class="price">$' + Math.round(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
+            '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
             '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
           '</div>';
         });
