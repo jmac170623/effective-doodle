@@ -497,22 +497,6 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .dest-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 .price { font-weight: 600; font-size: .84rem; color: var(--gold-dark); text-transform: uppercase; letter-spacing: .02em; }
 .price-unit { text-transform: none; font-weight: 500; color: var(--muted); font-size: .78rem; }
-.rating { display: flex; align-items: center; gap: 8px; }
-.rating-score {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  background: var(--ink);
-  color: var(--gold-light);
-  font-weight: 700;
-  font-size: .86rem;
-  border-radius: 999px;
-}
-.rating-text { display: flex; flex-direction: column; line-height: 1.25; }
-.rating-text strong { font-size: .8rem; font-weight: 600; color: var(--ink); }
 
 /* ---------- Shared: live search results / room-rate pages ---------- */
 .result-tag {
