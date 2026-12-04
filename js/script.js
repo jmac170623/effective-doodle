@@ -856,6 +856,12 @@
     showDisplay();
   }
 
+  var prefillDestination = new URLSearchParams(window.location.search).get("destination");
+  if (prefillDestination) {
+    var staysDestinationEl = document.getElementById("staysDestination");
+    if (staysDestinationEl) staysDestinationEl.value = prefillDestination;
+  }
+
   Array.prototype.slice.call(document.querySelectorAll(".js-destination")).forEach(enhanceDestinationInput);
 
   /* ---------- Guests / rooms picker ---------- */

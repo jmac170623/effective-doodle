@@ -95,16 +95,19 @@ function escapeHtml(s) {
   });
 }
 
-function renderState(title, message) {
+function renderState(title, message, destination) {
+  var backHref = destination
+    ? "index.html?destination=" + encodeURIComponent(destination) + "#search"
+    : "index.html#search";
   document.getElementById("resultsBody").innerHTML =
     '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) +
-    '</p><p><a href="index.html#search" class="btn btn-primary">Back to search</a></p></div>';
+    '</p><p><a href="' + backHref + '" class="btn btn-primary">Back to search</a></p></div>';
 }
 
 function renderResults(data) {
   var results = data.results || [];
   if (!results.length) {
-    renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.");
+    renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.", data.destination);
     return;
   }
   var html = '<div class="results-grid">';
@@ -163,14 +166,14 @@ function renderResults(data) {
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
     .then(function (r) {
       if (!r.ok) {
-        renderState("Couldn't load results", r.body && r.body.error ? r.body.error : "Please try again shortly.");
+        renderState("Couldn't load results", r.body && r.body.error ? r.body.error : "Please try again shortly.", destination);
         return;
       }
       r.body.guestsLabel = guestsLabel;
       renderResults(r.body);
     })
     .catch(function () {
-      renderState("Couldn't load results", "Please check your connection and try again.");
+      renderState("Couldn't load results", "Please check your connection and try again.", destination);
     });
 })();
 </script>
