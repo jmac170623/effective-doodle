@@ -1,5 +1,6 @@
 // Public endpoint, no API key needed for ZentrumHub's location autosuggest —
 // proxied through our own backend so the frontend only ever talks to our domain.
+const { rateLimit, clientIp } = require("./_rateLimit");
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
 
 module.exports = async function handler(req, res) {
@@ -10,6 +11,11 @@ module.exports = async function handler(req, res) {
   }
   if (req.method === "OPTIONS") {
     res.status(204).end();
+    return;
+  }
+
+  if (!rateLimit(clientIp(req), 60, 60000)) {
+    res.status(429).json({ suggestions: [], error: "Too many requests, please slow down." });
     return;
   }
 

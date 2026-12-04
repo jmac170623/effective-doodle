@@ -1,6 +1,7 @@
 // Searches real ZentrumHub sandbox hotel availability for a known destination,
 // then enriches the top results with names/images/star ratings. The API key
 // lives only here, server-side, in Vercel's encrypted env vars.
+const { rateLimit, clientIp } = require("./_rateLimit");
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
 
 // Coordinates for the curated destinations the site currently offers.
@@ -32,6 +33,11 @@ module.exports = async function handler(req, res) {
   }
   if (req.method === "OPTIONS") {
     res.status(204).end();
+    return;
+  }
+
+  if (!rateLimit(clientIp(req), 20, 60000)) {
+    res.status(429).json({ error: "Too many requests, please slow down and try again shortly." });
     return;
   }
 
