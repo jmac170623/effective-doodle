@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261118b">
+<link rel="stylesheet" href="css/styles.css?v=20261204a">
 </head>
 <body>
 
@@ -121,7 +121,7 @@
           <div class="search-panel active" data-panel="stays">
             <div class="hero-field">
               <label for="staysDestination">Destination</label>
-              <input type="text" id="staysDestination" name="destination" class="js-destination" autocomplete="off" placeholder="City or hotel name">
+              <input type="text" id="staysDestination" name="destination" class="js-destination" data-live-search="true" autocomplete="off" placeholder="City or hotel name">
             </div>
             <div class="hero-field">
               <label for="staysCheckin">Check-in</label>
@@ -129,11 +129,12 @@
             </div>
             <div class="hero-field">
               <label for="staysCheckout">Check-out</label>
-              <input type="text" id="staysCheckout" name="checkout" class="js-datepicker" readonly autocomplete="off" placeholder="Select date">
+              <input type="text" id="staysCheckout" name="checkout" class="js-datepicker" data-min-from="staysCheckin" readonly autocomplete="off" placeholder="Select date">
             </div>
             <div class="hero-field">
               <label for="staysGuests">Guests</label>
               <input type="hidden" id="staysGuests" name="guests" class="js-guests-picker" value="2 Adults &middot; 1 Room">
+              <span class="error" id="staysGuestsError" aria-live="polite"></span>
             </div>
           </div>
 
@@ -172,7 +173,7 @@
             </div>
             <div class="hero-field">
               <label for="bundleCheckout">Check-out</label>
-              <input type="text" id="bundleCheckout" name="bundleCheckout" class="js-datepicker" readonly autocomplete="off" placeholder="Select date">
+              <input type="text" id="bundleCheckout" name="bundleCheckout" class="js-datepicker" data-min-from="bundleCheckin" readonly autocomplete="off" placeholder="Select date">
             </div>
             <div class="hero-field">
               <label for="bundleTravellers">Travellers</label>
@@ -285,7 +286,7 @@
           <div class="dest-body">
             <h3>Amalfi Coast, Italy</h3>
             <p class="muted">Clifftop villa · Private pool</p>
-            <div class="dest-foot"><span class="price" data-usd="649">From <span class="price-amount">$649</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.9</span><span class="rating-text"><strong>Exceptional</strong><span class="review-count">1,842 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="649">From <span class="price-amount">$649</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
         <article class="dest-card reveal">
@@ -293,7 +294,7 @@
           <div class="dest-body">
             <h3>Bali, Indonesia</h3>
             <p class="muted">8 nights · Villas &amp; wellness</p>
-            <div class="dest-foot"><span class="price" data-usd="799">From <span class="price-amount">$799</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.8</span><span class="rating-text"><strong>Excellent</strong><span class="review-count">2,967 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="799">From <span class="price-amount">$799</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
         <article class="dest-card reveal">
@@ -301,7 +302,7 @@
           <div class="dest-body">
             <h3>Alpine Chalet, Courchevel</h3>
             <p class="muted">Ski-in chalet · 7 nights</p>
-            <div class="dest-foot"><span class="price" data-usd="1290">From <span class="price-amount">$1,290</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.9</span><span class="rating-text"><strong>Exceptional</strong><span class="review-count">1,124 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="1290">From <span class="price-amount">$1,290</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
         <article class="dest-card reveal">
@@ -309,7 +310,7 @@
           <div class="dest-body">
             <h3>Safari &amp; Rail, Southern Africa</h3>
             <p class="muted">14 days · Fully escorted</p>
-            <div class="dest-foot"><span class="price" data-usd="2450">From <span class="price-amount">$2,450</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.9</span><span class="rating-text"><strong>Exceptional</strong><span class="review-count">876 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="2450">From <span class="price-amount">$2,450</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
         <article class="dest-card reveal">
@@ -317,7 +318,7 @@
           <div class="dest-body">
             <h3>Seychelles</h3>
             <p class="muted">Beachfront resort · 6 nights</p>
-            <div class="dest-foot"><span class="price" data-usd="1050">From <span class="price-amount">$1,050</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.8</span><span class="rating-text"><strong>Excellent</strong><span class="review-count">1,533 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="1050">From <span class="price-amount">$1,050</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
         <article class="dest-card reveal">
@@ -325,7 +326,7 @@
           <div class="dest-body">
             <h3>Kyoto, Japan</h3>
             <p class="muted">Ryokan stay · Private guide</p>
-            <div class="dest-foot"><span class="price" data-usd="890">From <span class="price-amount">$890</span><span class="price-unit">/trip</span></span><span class="rating"><span class="rating-score">4.9</span><span class="rating-text"><strong>Exceptional</strong><span class="review-count">2,041 reviews</span></span></span></div>
+            <div class="dest-foot"><span class="price" data-usd="890">From <span class="price-amount">$890</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
           </div>
         </article>
       </div>
@@ -576,6 +577,6 @@
   <a href="#search" class="btn btn-primary btn-block btn-badge"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>Search Stays, Flights &amp; More</a>
 </div>
 
-<script src="js/script.js?v=20261118b"></script>
+<script src="js/script.js?v=20261204a"></script>
 </body>
 </html>

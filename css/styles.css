@@ -191,6 +191,13 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .header-actions .btn-badge { padding-left: 50px; }
 .header-actions .btn-badge .badge { width: 36px; height: 36px; }
 
+@media (max-width: 380px) {
+  .header-inner { gap: 10px; }
+  .header-actions .btn { padding: 9px 14px; font-size: .78rem; }
+  .logo { font-size: 1.15rem; gap: 6px; }
+  .logo-mark { width: 30px; height: 30px; }
+}
+
 .nav-toggle {
   display: none;
   flex-direction: column;
@@ -365,6 +372,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(182, 144, 79, .15);
 }
+.hero-field.has-error .custom-select-trigger { border-color: #a13b30; }
 .btn-search-wide {
   width: calc(100% - 44px);
   margin: 0 22px 22px;
@@ -489,22 +497,16 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .dest-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 .price { font-weight: 600; font-size: .84rem; color: var(--gold-dark); text-transform: uppercase; letter-spacing: .02em; }
 .price-unit { text-transform: none; font-weight: 500; color: var(--muted); font-size: .78rem; }
-.rating { display: flex; align-items: center; gap: 8px; }
-.rating-score {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  background: var(--ink);
-  color: var(--gold-light);
-  font-weight: 700;
-  font-size: .86rem;
-  border-radius: 999px;
+
+/* ---------- Shared: live search results / room-rate pages ---------- */
+.result-tag {
+  font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 999px; background: var(--cream-alt); color: var(--muted);
 }
-.rating-text { display: flex; flex-direction: column; line-height: 1.25; }
-.rating-text strong { font-size: .8rem; font-weight: 600; color: var(--ink); }
+.results-state { text-align: center; padding: 60px 20px; }
+.results-state p { max-width: 42ch; margin: 10px auto 0; }
+.skeleton-card { height: 120px; border-radius: 18px; background: var(--cream-alt); animation: skeletonPulse 1.4s ease-in-out infinite; margin-bottom: 18px; }
+@keyframes skeletonPulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 
 /* ---------- About / testimonials ---------- */
 .about-grid {
@@ -798,6 +800,25 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   text-overflow: ellipsis;
 }
 .custom-destination-option:hover { background: var(--cream-alt); }
+.custom-destination-option.is-status {
+  cursor: default;
+  color: var(--text-muted, #8a8a8a);
+  pointer-events: none;
+}
+.custom-destination-option.is-status:hover { background: none; }
+.custom-destination-option.has-badge { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.destination-option-text { overflow: hidden; flex: 1 1 auto; min-width: 0; }
+.live-badge {
+  flex-shrink: 0;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--gold-light);
+  color: var(--gold-dark);
+}
 
 input.text-hidden { color: transparent; }
 .destination-display {

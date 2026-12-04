@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  /* The site itself is static (GitHub Pages); live data comes from our Vercel backend,
+     which is the only place the ZentrumHub API key lives. */
+  var API_BASE = "https://effective-doodle-git-claude-code-cf076c-trade-website-generator.vercel.app";
+
   document.getElementById("year").textContent = new Date().getFullYear();
 
   /* ---------- Mobile nav toggle ---------- */
@@ -229,6 +233,14 @@
     flights: "flightsTo",
     bundle: "bundleDestination"
   };
+  // Live search currently only covers this curated set of destinations
+  // (real-time destination lookup is blocked on ZentrumHub's end).
+  var LIVE_SEARCH_DESTINATIONS = [
+    "london, uk", "paris, france", "new york, usa", "dubai, uae", "rome, italy",
+    "santorini, greece", "amalfi coast, italy", "bali, indonesia", "courchevel, france",
+    "seychelles", "kyoto, japan", "cape town, south africa"
+  ];
+
   heroSearch.addEventListener("submit", function (e) {
     e.preventDefault();
     var activeTab = document.querySelector(".search-tab.active");
@@ -236,6 +248,45 @@
     var fieldId = primaryFieldByTab[tabName];
     var field = fieldId ? document.getElementById(fieldId) : null;
     var destination = field ? field.value.trim() : "";
+
+    if (tabName === "stays" && LIVE_SEARCH_DESTINATIONS.indexOf(destination.toLowerCase()) !== -1) {
+      var checkInEl = document.getElementById("staysCheckin");
+      var checkOutEl = document.getElementById("staysCheckout");
+      var guestsEl = document.getElementById("staysGuests");
+      var occupanciesRaw = (guestsEl && guestsEl.dataset.occupancies) || "";
+      var missingChildAge = false;
+      try {
+        missingChildAge = JSON.parse(occupanciesRaw || "[]").some(function (room) {
+          return (room.childAges || []).some(function (age) { return !age; });
+        });
+      } catch (err) { missingChildAge = false; }
+
+      var guestsErrorEl = document.getElementById("staysGuestsError");
+      if (missingChildAge) {
+        if (guestsErrorEl) guestsErrorEl.textContent = "Please pick an age for each child before searching.";
+        var guestsField = guestsEl && guestsEl.closest(".hero-field");
+        if (guestsField) {
+          guestsField.classList.add("has-error");
+          guestsField.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        return;
+      }
+      if (guestsErrorEl) guestsErrorEl.textContent = "";
+      if (guestsEl) guestsEl.closest(".hero-field").classList.remove("has-error");
+
+      if (checkInEl && checkInEl.dataset.iso && checkOutEl && checkOutEl.dataset.iso) {
+        var params = new URLSearchParams({
+          destination: destination,
+          checkIn: checkInEl.dataset.iso,
+          checkOut: checkOutEl.dataset.iso,
+          occupancies: occupanciesRaw,
+          guestsLabel: (guestsEl && guestsEl.value) || ""
+        });
+        window.location.href = "search-results.html?" + params.toString();
+        return;
+      }
+    }
+
     document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
     var status = document.getElementById("formStatus");
     if (destination) {
@@ -249,9 +300,29 @@
     }
   });
 
+  var staysGuestsInput = document.getElementById("staysGuests");
+  if (staysGuestsInput) {
+    staysGuestsInput.addEventListener("change", function () {
+      var el = document.getElementById("staysGuestsError");
+      if (el) el.textContent = "";
+      var field = staysGuestsInput.closest(".hero-field");
+      if (field) field.classList.remove("has-error");
+    });
+  }
+
   /* ---------- Contact form validation ---------- */
   var contactForm = document.getElementById("contactForm");
   var formStatus = document.getElementById("formStatus");
+
+  /* ---------- Prefill from a search-results "Enquire" link ---------- */
+  (function () {
+    var enquire = new URLSearchParams(window.location.search).get("enquire");
+    if (!enquire) return;
+    document.getElementById("message").value = enquire;
+    formStatus.textContent = "Noted. Add any extra details below and our team will get back to you.";
+    formStatus.className = "form-status success";
+    document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
+  })();
 
   function showFieldError(fieldId, message) {
     var field = document.getElementById(fieldId);
@@ -670,17 +741,29 @@
     listbox.setAttribute("role", "listbox");
     wrapper.appendChild(listbox);
 
-    function render(query) {
-      var q = (query || "").trim().toLowerCase();
-      var matches = q
-        ? POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; })
-        : POPULAR_DESTINATIONS;
+    var liveQuery = "";
+    var liveTimer = null;
+    var showLiveBadge = input.dataset.liveSearch === "true";
+
+    function renderList(names) {
       listbox.innerHTML = "";
-      matches.forEach(function (name) {
+      names.forEach(function (name) {
         var li = document.createElement("li");
         li.className = "custom-destination-option";
         li.setAttribute("role", "option");
-        setupMarqueeText(li, name);
+        if (showLiveBadge && LIVE_SEARCH_DESTINATIONS.indexOf(name.toLowerCase()) !== -1) {
+          li.classList.add("has-badge");
+          var textSpan = document.createElement("span");
+          textSpan.className = "destination-option-text";
+          li.appendChild(textSpan);
+          setupMarqueeText(textSpan, name);
+          var badge = document.createElement("span");
+          badge.className = "live-badge";
+          badge.textContent = "Live";
+          li.appendChild(badge);
+        } else {
+          setupMarqueeText(li, name);
+        }
         li.addEventListener("click", function () {
           input.value = name;
           closePanel();
@@ -688,7 +771,61 @@
         });
         listbox.appendChild(li);
       });
-      return matches.length;
+      return names.length;
+    }
+
+    function renderStatus(text) {
+      listbox.innerHTML = "";
+      var li = document.createElement("li");
+      li.className = "custom-destination-option is-status";
+      li.setAttribute("role", "presentation");
+      li.textContent = text;
+      listbox.appendChild(li);
+      return 1;
+    }
+
+    function localMatches(q) {
+      return POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; });
+    }
+
+    function fetchLiveDestinations(q, callback) {
+      fetch(API_BASE + "/api/destinations?term=" + encodeURIComponent(q))
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var suggestions = data && Array.isArray(data.suggestions) ? data.suggestions : [];
+          callback(suggestions.map(function (s) { return s.fullName || s.name; }).filter(Boolean));
+        })
+        .catch(function () { callback(null); });
+    }
+
+    function render(query) {
+      var q = (query || "").trim().toLowerCase();
+      liveQuery = q;
+      clearTimeout(liveTimer);
+
+      if (!q) return renderList(POPULAR_DESTINATIONS);
+
+      var matches = localMatches(q);
+      if (q.length < 3) return renderList(matches);
+
+      renderList(matches.length ? matches : []);
+      if (!matches.length) renderStatus("Searching…");
+
+      liveTimer = setTimeout(function () {
+        fetchLiveDestinations(q, function (names) {
+          if (liveQuery !== q) return;
+          if (names && names.length) {
+            renderList(names);
+          } else if (matches.length) {
+            renderList(matches);
+          } else {
+            renderStatus("No matches found");
+          }
+          positionPanelHorizontally(wrapper, listbox);
+        });
+      }, 250);
+
+      return matches.length || 1;
     }
 
     function openPanel() {
@@ -717,6 +854,12 @@
     input.addEventListener("blur", showDisplay);
 
     showDisplay();
+  }
+
+  var prefillDestination = new URLSearchParams(window.location.search).get("destination");
+  if (prefillDestination) {
+    var staysDestinationEl = document.getElementById("staysDestination");
+    if (staysDestinationEl) staysDestinationEl.value = prefillDestination;
   }
 
   Array.prototype.slice.call(document.querySelectorAll(".js-destination")).forEach(enhanceDestinationInput);
@@ -788,6 +931,9 @@
     function sync() {
       var text = summary();
       input.value = text;
+      input.dataset.occupancies = JSON.stringify(state.map(function (r) {
+        return { numOfAdults: r.adults, childAges: r.childAges };
+      }));
       setupMarqueeText(label, text);
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -910,6 +1056,7 @@
             renderAgeOptions(sel, age);
             sel.addEventListener("change", function () {
               room.childAges[childIndex] = sel.value;
+              sync();
             });
             agesGrid.appendChild(sel);
           });
@@ -1020,9 +1167,17 @@
     var viewMonth = today.getMonth();
     var selectedTime = null;
 
+    var minFromInput = input.dataset.minFrom ? document.getElementById(input.dataset.minFrom) : null;
+    function getMinDate() {
+      if (!minFromInput || !minFromInput.dataset.iso) return null;
+      var d = new Date(minFromInput.dataset.iso + "T00:00:00");
+      return isNaN(d.getTime()) ? null : d;
+    }
+
     function render() {
       monthLabel.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
       grid.innerHTML = "";
+      var minDate = getMinDate();
       var firstDay = new Date(viewYear, viewMonth, 1);
       var startOffset = (firstDay.getDay() + 6) % 7;
       var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -1040,7 +1195,7 @@
         btn.textContent = day;
         if (cellTime === today.getTime()) btn.classList.add("is-today");
         if (selectedTime === cellTime) btn.classList.add("is-selected");
-        if (cellTime < today.getTime()) {
+        if (cellTime < today.getTime() || (minDate && cellTime <= minDate.getTime())) {
           btn.disabled = true;
           btn.classList.add("is-disabled");
         }
@@ -1056,11 +1211,25 @@
       for (var d = 1; d <= daysInMonth; d++) _loop(d);
     }
 
+    if (minFromInput) {
+      minFromInput.addEventListener("change", function () {
+        var minDate = getMinDate();
+        if (selectedTime !== null && minDate && selectedTime <= minDate.getTime()) {
+          selectedTime = null;
+          input.value = "";
+          delete input.dataset.iso;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (wrapper.classList.contains("open")) render();
+      });
+    }
+
     function openPanel() {
       closeAllPoppers(wrapper);
       wrapper.classList.add("open");
-      viewYear = (selectedTime ? new Date(selectedTime) : today).getFullYear();
-      viewMonth = (selectedTime ? new Date(selectedTime) : today).getMonth();
+      var anchor = selectedTime ? new Date(selectedTime) : (getMinDate() || today);
+      viewYear = anchor.getFullYear();
+      viewMonth = anchor.getMonth();
       render();
       positionPanelHorizontally(wrapper, panel);
     }
