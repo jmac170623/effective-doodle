@@ -26,6 +26,31 @@
   @media (max-width: 900px) { .results-skeleton { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 650px) { .results-skeleton { grid-template-columns: 1fr; } }
   .results-skeleton .skeleton-card { height: 290px; }
+
+  .results-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 14px 18px; margin-bottom: 22px;
+    background: var(--cream-alt); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toolbar-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .star-chip {
+    font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--ink);
+    background: #fff; border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; cursor: pointer; transition: all .15s ease;
+  }
+  .star-chip:hover { border-color: var(--gold); }
+  .star-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .toolbar-checkbox { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--ink); cursor: pointer; }
+  .toolbar-checkbox input { accent-color: var(--gold-dark); width: 15px; height: 15px; cursor: pointer; }
+  .sort-select {
+    font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--ink);
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 10px; cursor: pointer;
+  }
+  .toolbar-spacer { margin-left: auto; }
+  .toolbar-count { font-size: .85rem; color: var(--muted); }
+  .no-match-state { padding: 40px 0; text-align: center; }
 </style>
 </head>
 <body>
@@ -119,40 +144,117 @@ function renderState(title, message, destination) {
     '</p><p><a href="' + backHref + '" class="btn btn-primary">Back to search</a></p></div>';
 }
 
+var filterState = { sort: "price-asc", minStars: 0, breakfastOnly: false, refundableOnly: false };
+
+function toolbarHtml(count) {
+  function chip(n, label) {
+    var active = filterState.minStars === n ? " active" : "";
+    return '<button type="button" class="star-chip' + active + '" data-stars="' + n + '">' + escapeHtml(label) + '</button>';
+  }
+  return (
+    '<div class="results-toolbar">' +
+      '<div class="toolbar-group">' +
+        '<span class="toolbar-label">Rating</span>' +
+        chip(0, "Any") + chip(3, "3+") + chip(4, "4+") + chip(5, "5") +
+      '</div>' +
+      '<div class="toolbar-group">' +
+        '<label class="toolbar-checkbox"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '> Free breakfast</label>' +
+        '<label class="toolbar-checkbox"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '> Refundable</label>' +
+      '</div>' +
+      '<div class="toolbar-group toolbar-spacer">' +
+        '<span class="toolbar-label">Sort</span>' +
+        '<select class="sort-select" id="sortSelect">' +
+          '<option value="price-asc"' + (filterState.sort === "price-asc" ? " selected" : "") + '>Price: Low to High</option>' +
+          '<option value="price-desc"' + (filterState.sort === "price-desc" ? " selected" : "") + '>Price: High to Low</option>' +
+          '<option value="rating-desc"' + (filterState.sort === "rating-desc" ? " selected" : "") + '>Star Rating</option>' +
+        '</select>' +
+      '</div>' +
+      '<span class="toolbar-count">' + count + (count === 1 ? " stay" : " stays") + '</span>' +
+    '</div>'
+  );
+}
+
+function cardHtml(h, data) {
+  var photo = h.heroImage
+    ? '<img src="' + escapeHtml(h.heroImage) + '" alt="" loading="lazy" onerror="this.closest(\'.result-photo\').style.background=\'linear-gradient(135deg,#2c3e50,#4c6a7a)\'; this.remove();">'
+    : "";
+  var detailParams = new URLSearchParams({
+    hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
+    destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
+  });
+  return (
+    '<article class="dest-card result-card">' +
+      '<div class="dest-photo result-photo">' + photo + '</div>' +
+      '<div class="dest-body">' +
+        '<h3>' + escapeHtml(h.name) + '</h3>' +
+        '<p class="muted">' + escapeHtml(h.city) + starString(h.starRating) + '</p>' +
+        '<div class="result-tags">' +
+          (h.freeBreakfast ? '<span class="result-tag">Free breakfast</span>' : '') +
+          (h.refundable ? '<span class="result-tag">Refundable</span>' : '') +
+        '</div>' +
+        '<div class="dest-foot">' +
+          '<span class="price">From <span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
+          '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
+        '</div>' +
+      '</div>' +
+    '</article>'
+  );
+}
+
+function renderFiltered() {
+  var data = window.__searchData;
+  if (!data) return;
+  var list = (data.results || []).slice();
+
+  if (filterState.minStars > 0) {
+    list = list.filter(function (h) { return (h.starRating || 0) >= filterState.minStars; });
+  }
+  if (filterState.breakfastOnly) list = list.filter(function (h) { return h.freeBreakfast; });
+  if (filterState.refundableOnly) list = list.filter(function (h) { return h.refundable; });
+
+  if (filterState.sort === "price-desc") {
+    list.sort(function (a, b) { return b.totalRate - a.totalRate; });
+  } else if (filterState.sort === "rating-desc") {
+    list.sort(function (a, b) { return (b.starRating || 0) - (a.starRating || 0); });
+  } else {
+    list.sort(function (a, b) { return a.totalRate - b.totalRate; });
+  }
+
+  var html = toolbarHtml(list.length);
+  if (!list.length) {
+    html += '<div class="no-match-state"><p class="muted">No stays match these filters. Try widening your search.</p></div>';
+  } else {
+    html += '<div class="results-grid">' + list.map(function (h) { return cardHtml(h, data); }).join("") + '</div>';
+  }
+  document.getElementById("resultsBody").innerHTML = html;
+  wireToolbar();
+}
+
+function wireToolbar() {
+  var toolbar = document.querySelector(".results-toolbar");
+  if (!toolbar) return;
+  toolbar.querySelectorAll(".star-chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      filterState.minStars = Number(btn.getAttribute("data-stars"));
+      renderFiltered();
+    });
+  });
+  var breakfast = document.getElementById("filterBreakfast");
+  if (breakfast) breakfast.addEventListener("change", function () { filterState.breakfastOnly = breakfast.checked; renderFiltered(); });
+  var refundable = document.getElementById("filterRefundable");
+  if (refundable) refundable.addEventListener("change", function () { filterState.refundableOnly = refundable.checked; renderFiltered(); });
+  var sortSelect = document.getElementById("sortSelect");
+  if (sortSelect) sortSelect.addEventListener("change", function () { filterState.sort = sortSelect.value; renderFiltered(); });
+}
+
 function renderResults(data) {
   var results = data.results || [];
   if (!results.length) {
     renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.", data.destination);
     return;
   }
-  var html = '<div class="results-grid">';
-  results.forEach(function (h) {
-    var photo = h.heroImage
-      ? '<img src="' + escapeHtml(h.heroImage) + '" alt="" loading="lazy" onerror="this.closest(\'.result-photo\').style.background=\'linear-gradient(135deg,#2c3e50,#4c6a7a)\'; this.remove();">'
-      : "";
-    var detailParams = new URLSearchParams({
-      hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
-      destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
-    });
-    html +=
-      '<article class="dest-card result-card">' +
-        '<div class="dest-photo result-photo">' + photo + '</div>' +
-        '<div class="dest-body">' +
-          '<h3>' + escapeHtml(h.name) + '</h3>' +
-          '<p class="muted">' + escapeHtml(h.city) + starString(h.starRating) + '</p>' +
-          '<div class="result-tags">' +
-            (h.freeBreakfast ? '<span class="result-tag">Free breakfast</span>' : '') +
-            (h.refundable ? '<span class="result-tag">Refundable</span>' : '') +
-          '</div>' +
-          '<div class="dest-foot">' +
-            '<span class="price">From <span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
-            '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
-          '</div>' +
-        '</div>' +
-      '</article>';
-  });
-  html += '</div>';
-  document.getElementById("resultsBody").innerHTML = html;
+  window.__searchData = data;
+  renderFiltered();
 }
 
 (function () {
