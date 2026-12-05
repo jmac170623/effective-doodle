@@ -153,14 +153,10 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   white-space: nowrap;
 }
 .logo-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   width: 36px; height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--gold);
-  color: var(--gold-dark);
-  font-size: 1rem;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .logo-text em { font-style: normal; color: var(--gold-dark); }
 
@@ -615,7 +611,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 }
 .footer-grid > * { min-width: 0; }
 .footer-brand .logo-footer { color: #fdfbf6; margin-bottom: 12px; }
-.footer-brand .logo-footer .logo-mark { border-color: var(--gold); color: var(--gold-light); }
+.footer-brand .logo-footer .logo-mark { background: var(--cream); border-radius: 50%; padding: 4px; box-sizing: border-box; }
 .footer-col h4 { color: #fdfbf6; font-family: var(--font-head); font-size: 1.1rem; margin-bottom: 16px; }
 .footer-col li { margin-bottom: 10px; }
 .footer-col a:hover { color: var(--gold-light); }
