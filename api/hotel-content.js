@@ -90,15 +90,17 @@ module.exports = async function handler(req, res) {
       .filter(function (d) { return d.text && d.text.trim(); })
       .map(function (d) { return { type: d.type, text: d.text.trim() }; });
 
-    const seenPolicies = {};
-    const policies = (hotel.policies || [])
+    const rawPolicies = (hotel.policies || [])
       .filter(function (p) { return p.text && p.text.trim() && p.text.trim() !== "unspecified"; })
-      .map(function (p) { return { type: p.type, text: p.text.trim() }; })
-      .filter(function (p) {
-        if (seenPolicies[p.text]) return false;
-        seenPolicies[p.text] = true;
-        return true;
-      });
+      .map(function (p) { return { type: p.type, text: p.text.trim().replace(/\r\n/g, " ").replace(/\s+/g, " ") }; })
+      .sort(function (a, b) { return b.text.length - a.text.length; });
+
+    const kept = [];
+    rawPolicies.forEach(function (p) {
+      var alreadyCovered = kept.some(function (k) { return k.text.indexOf(p.text) !== -1; });
+      if (!alreadyCovered) kept.push(p);
+    });
+    const policies = kept;
 
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
