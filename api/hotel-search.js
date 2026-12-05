@@ -120,6 +120,28 @@ module.exports = async function handler(req, res) {
       .sort(function (a, b) { return (a.rate.totalRate || 0) - (b.rate.totalRate || 0); })
       .slice(0, 12);
 
+    if (req.query && req.query.debugContent) {
+      const debugRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          accountId,
+          apiKey,
+          "customer-ip": customerIp,
+          correlationId: correlationIdBase + "-debugcontent",
+        },
+        body: JSON.stringify({
+          hotelIds: [top[0].id],
+          channelId,
+          culture: "en-US",
+          contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Address", "Policies", "Rooms", "Amenities", "Description"],
+        }),
+      });
+      const debugText = await debugRes.text();
+      res.status(200).json({ debugStatus: debugRes.status, debugBody: debugText.slice(0, 15000) });
+      return;
+    }
+
     const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
       method: "POST",
       headers: {
