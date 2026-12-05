@@ -134,7 +134,7 @@ module.exports = async function handler(req, res) {
           hotelIds: [top[0].id],
           channelId,
           culture: "en-US",
-          contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Address", "Policies", "Rooms", "Amenities", "Description"],
+          contentFields: req.query.fields ? req.query.fields.split(",") : ["Basic"],
         }),
       });
       const debugText = await debugRes.text();
