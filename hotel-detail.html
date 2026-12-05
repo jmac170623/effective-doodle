@@ -37,6 +37,33 @@
     .rate-row { flex-direction: column; align-items: stretch; gap: 10px; }
     .rate-row .btn { width: 100%; text-align: center; }
   }
+
+  .hotel-extra { margin-bottom: 36px; }
+  .gallery-strip {
+    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 36px;
+    scroll-snap-type: x proximity;
+  }
+  .gallery-strip a {
+    flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
+    scroll-snap-align: start;
+  }
+  .gallery-strip img { height: 100%; width: auto; display: block; }
+  .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
+  .hotel-section { margin-bottom: 32px; }
+  .hotel-section p { color: var(--muted); line-height: 1.6; margin-bottom: 10px; max-width: 72ch; }
+  .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .amenity-chip {
+    font-size: .8rem; font-weight: 600; color: var(--ink);
+    padding: 6px 13px; border-radius: 999px; background: var(--cream-alt); border: 1px solid var(--border);
+  }
+  .policy-note {
+    background: var(--cream-alt); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 10px;
+  }
+  .policy-note strong { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 4px; }
+  .policy-note p { margin: 0; color: var(--ink); max-width: none; }
+  @media (max-width: 480px) {
+    .gallery-strip a { height: 160px; }
+  }
 </style>
 </head>
 <body>
@@ -66,6 +93,8 @@
           <p class="muted" id="hotelSubtitle"></p>
         </div>
       </div>
+
+      <div id="hotelExtra"></div>
 
       <div id="roomsBody">
         <div class="skeleton-card"></div>
@@ -121,6 +150,49 @@ function renderState(title, message) {
     '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) + '</p></div>';
 }
 
+var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
+
+function renderHotelExtra(data) {
+  var html = "";
+
+  var images = data.images || [];
+  if (images.length) {
+    html += '<div class="gallery-strip">' +
+      images.map(function (img) {
+        return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
+          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.caption) + '" loading="lazy">' +
+        '</a>';
+      }).join("") +
+    '</div>';
+  }
+
+  var descriptions = data.descriptions || [];
+  if (descriptions.length) {
+    html += '<div class="hotel-section"><h2>About this hotel</h2>' +
+      descriptions.map(function (d) { return '<p>' + escapeHtml(d.text) + '</p>'; }).join("") +
+    '</div>';
+  }
+
+  var facilities = data.facilities || [];
+  if (facilities.length) {
+    html += '<div class="hotel-section"><h2>Amenities</h2><div class="amenities-grid">' +
+      facilities.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+    '</div></div>';
+  }
+
+  var policies = data.policies || [];
+  if (policies.length) {
+    html += '<div class="hotel-section"><h2>Good to know</h2>' +
+      policies.map(function (p) {
+        var label = POLICY_LABELS[p.type] || p.type;
+        return '<div class="policy-note"><strong>' + escapeHtml(label) + '</strong><p>' + escapeHtml(p.text) + '</p></div>';
+      }).join("") +
+    '</div>';
+  }
+
+  if (html) document.getElementById("hotelExtra").innerHTML = html;
+}
+
 (function () {
   var params = new URLSearchParams(window.location.search);
   var hotelId = params.get("hotelId");
@@ -147,6 +219,12 @@ function renderState(title, message) {
     renderState("This search has expired", "Please go back to search results and try again.");
     return;
   }
+
+  var contentUrl = API_BASE + "/api/hotel-content?" + new URLSearchParams({ hotelId: hotelId }).toString();
+  fetch(contentUrl)
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) { if (data) renderHotelExtra(data); })
+    .catch(function () { /* non-critical, fail quietly */ });
 
   var url = API_BASE + "/api/hotel-rooms?" + new URLSearchParams({ hotelId: hotelId, token: token }).toString();
 
