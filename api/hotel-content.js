@@ -58,6 +58,11 @@ module.exports = async function handler(req, res) {
 
     const data = await upstream.json();
     const hotel = (data.hotels || [])[0];
+
+    if (req.query.debugRooms) {
+      res.status(200).json({ rooms: hotel ? hotel.rooms : null });
+      return;
+    }
     if (!hotel) {
       res.status(200).json({ images: [], facilities: [], descriptions: [], policies: [] });
       return;
