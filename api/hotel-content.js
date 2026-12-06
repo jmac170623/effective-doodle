@@ -125,17 +125,21 @@ module.exports = async function handler(req, res) {
       var alreadyCovered = kept.some(function (k) { return k.text.indexOf(p.text) !== -1; });
       if (!alreadyCovered) kept.push(p);
     });
-    const policies = kept;
 
-    // The hotel's own gallery photos are captioned (unlike per-room images, which
-    // never carry a usable caption in this feed), so "Guest Room"-labeled shots
-    // are a trustworthy, if generic, stand-in for a specific room photo.
-    const roomGalleryPhotos = images
-      .filter(function (img) { return img.label === "Guest Room"; })
-      .map(function (img) { return img.thumb; });
+    // Merge entries that share a type (e.g. two separate "Meals" notes) into
+    // one block instead of showing duplicate headings.
+    const groupOrder = [];
+    const groupText = {};
+    kept.forEach(function (p) {
+      if (!groupText[p.type]) { groupText[p.type] = []; groupOrder.push(p.type); }
+      groupText[p.type].push(p.text);
+    });
+    const policies = groupOrder.map(function (type) {
+      return { type: type, text: groupText[type].join(" ") };
+    });
 
     res.setHeader("Cache-Control", "public, max-age=3600");
-    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies, roomGalleryPhotos: roomGalleryPhotos });
+    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
   } catch (err) {
     res.status(502).json({ error: "Couldn't load hotel details." });
   }
