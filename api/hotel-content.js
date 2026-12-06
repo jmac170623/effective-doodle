@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
         hotelIds: [hotelId],
         channelId,
         culture: "en-US",
-        contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Policies"],
+        contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Policies", "Rooms"],
       }),
     });
 
@@ -102,8 +102,19 @@ module.exports = async function handler(req, res) {
     });
     const policies = kept;
 
+    const roomPhotos = (hotel.rooms || [])
+      .map(function (r) {
+        var imgs = r.image || [];
+        var first = imgs[0];
+        var links = first ? first.links || [] : [];
+        var photo = links.find(function (l) { return l.size === "Standard"; }) || links[0];
+        if (!photo || !r.description) return null;
+        return { description: String(r.description).trim(), image: photo.url };
+      })
+      .filter(Boolean);
+
     res.setHeader("Cache-Control", "public, max-age=3600");
-    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
+    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies, roomPhotos: roomPhotos });
   } catch (err) {
     res.status(502).json({ error: "Couldn't load hotel details." });
   }
