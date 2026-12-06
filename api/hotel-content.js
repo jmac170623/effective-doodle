@@ -102,8 +102,16 @@ module.exports = async function handler(req, res) {
     });
     const policies = kept;
 
+    // The hotel's own gallery photos are captioned (unlike per-room images, which
+    // never carry a usable caption in this feed), so "guest_rooms"/"hotel_rooms"
+    // shots are a trustworthy, if generic, stand-in for a specific room photo.
+    const roomCaptions = { guest_rooms: true, hotel_rooms: true };
+    const roomGalleryPhotos = images
+      .filter(function (img) { return roomCaptions[img.caption]; })
+      .map(function (img) { return img.thumb; });
+
     res.setHeader("Cache-Control", "public, max-age=3600");
-    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
+    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies, roomGalleryPhotos: roomGalleryPhotos });
   } catch (err) {
     res.status(502).json({ error: "Couldn't load hotel details." });
   }
