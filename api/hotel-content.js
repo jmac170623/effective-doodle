@@ -9,6 +9,23 @@ function cleanFacilityName(name) {
   return parts[parts.length - 1].trim();
 }
 
+// Lower number = shown earlier in the gallery. The photos most likely to
+// influence a booking decision (exterior, lobby, pool/spa, dining) come
+// first; everyday utility shots (bathroom, kitchen) come last.
+const CAPTION_PRIORITY = {
+  exterior: 1, lobby: 2, sports: 3, spa: 4, beach: 5, pool: 5,
+  restaurant: 6, entertainment: 7, business: 8, balcony: 9,
+  guest_rooms: 10, hotel_rooms: 11, outside: 12, bathroom: 13,
+  kitchen: 14, meal: 15, people: 16,
+};
+const CAPTION_LABELS = {
+  exterior: "Exterior", lobby: "Lobby", sports: "Sports & Leisure", spa: "Spa",
+  beach: "Beach", pool: "Pool", restaurant: "Restaurant", entertainment: "Entertainment",
+  business: "Business Center", balcony: "Balcony", guest_rooms: "Guest Room",
+  hotel_rooms: "Guest Room", outside: "Outdoor", bathroom: "Bathroom",
+  kitchen: "Kitchen", meal: "Dining", people: "On-site",
+};
+
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
   res.setHeader("Vary", "Origin");
@@ -64,7 +81,7 @@ module.exports = async function handler(req, res) {
     }
 
     const images = (hotel.images || [])
-      .map(function (img) {
+      .map(function (img, i) {
         var links = img.links || [];
         var xl = links.find(function (l) { return l.size === "Xl"; });
         var xxl = links.find(function (l) { return l.size === "Xxl"; });
@@ -72,10 +89,18 @@ module.exports = async function handler(req, res) {
         var thumb = xl || standard || links[0];
         var full = xxl || xl || links[0];
         if (!thumb || !full) return null;
-        return { thumb: thumb.url, full: full.url, caption: img.caption || "" };
+        var caption = img.caption || "";
+        return {
+          thumb: thumb.url,
+          full: full.url,
+          label: CAPTION_LABELS[caption] || "",
+          sortKey: (CAPTION_PRIORITY[caption] || 20) * 1000 + i,
+        };
       })
       .filter(Boolean)
-      .slice(0, 24);
+      .sort(function (a, b) { return a.sortKey - b.sortKey; })
+      .slice(0, 24)
+      .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label }; });
 
     const seenFacilities = {};
     const facilities = (hotel.facilities || [])
@@ -103,11 +128,10 @@ module.exports = async function handler(req, res) {
     const policies = kept;
 
     // The hotel's own gallery photos are captioned (unlike per-room images, which
-    // never carry a usable caption in this feed), so "guest_rooms"/"hotel_rooms"
-    // shots are a trustworthy, if generic, stand-in for a specific room photo.
-    const roomCaptions = { guest_rooms: true, hotel_rooms: true };
+    // never carry a usable caption in this feed), so "Guest Room"-labeled shots
+    // are a trustworthy, if generic, stand-in for a specific room photo.
     const roomGalleryPhotos = images
-      .filter(function (img) { return roomCaptions[img.caption]; })
+      .filter(function (img) { return img.label === "Guest Room"; })
       .map(function (img) { return img.thumb; });
 
     res.setHeader("Cache-Control", "public, max-age=3600");

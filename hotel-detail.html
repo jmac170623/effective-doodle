@@ -48,10 +48,14 @@
     scroll-snap-type: x proximity;
   }
   .gallery-strip a {
-    flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
+    position: relative; flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
     scroll-snap-align: start;
   }
   .gallery-strip img { height: 100%; width: auto; display: block; }
+  .gallery-label {
+    position: absolute; left: 8px; bottom: 8px; font-size: .72rem; font-weight: 600;
+    color: #fff; background: rgba(20,24,31,.72); padding: 4px 10px; border-radius: 999px;
+  }
   .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
   .hotel-section { margin-bottom: 32px; }
   .hotel-section p { color: var(--muted); line-height: 1.6; margin-bottom: 10px; max-width: 72ch; }
@@ -179,7 +183,8 @@ function renderHotelExtra(data) {
     html += '<div class="gallery-strip">' +
       images.map(function (img) {
         return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
-          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.caption) + '" loading="lazy">' +
+          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
+          (img.label ? '<span class="gallery-label">' + escapeHtml(img.label) + '</span>' : '') +
         '</a>';
       }).join("") +
     '</div>';
