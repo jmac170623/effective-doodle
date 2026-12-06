@@ -22,6 +22,10 @@
     padding: 22px 24px; margin-bottom: 18px;
   }
   .room-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .room-photo {
+    width: calc(100% + 48px); height: 180px; object-fit: cover; display: block;
+    margin: -22px -24px 16px -24px; border-radius: 18px 18px 0 0;
+  }
   .room-facilities { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 16px; }
   .room-facility {
     font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
@@ -44,10 +48,14 @@
     scroll-snap-type: x proximity;
   }
   .gallery-strip a {
-    flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
+    position: relative; flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
     scroll-snap-align: start;
   }
   .gallery-strip img { height: 100%; width: auto; display: block; }
+  .gallery-label {
+    position: absolute; left: 8px; bottom: 8px; font-size: .72rem; font-weight: 600;
+    color: #fff; background: rgba(20,24,31,.72); padding: 4px 10px; border-radius: 999px;
+  }
   .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
   .hotel-section { margin-bottom: 32px; }
   .hotel-section p { color: var(--muted); line-height: 1.6; margin-bottom: 10px; max-width: 72ch; }
@@ -151,6 +159,21 @@ function renderState(title, message) {
 }
 
 var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
+var roomGalleryPhotos = [];
+
+function applyRoomGalleryPhotos() {
+  if (!roomGalleryPhotos.length) return;
+  var cards = document.querySelectorAll(".room-card:not([data-photo-applied])");
+  cards.forEach(function (card, i) {
+    card.setAttribute("data-photo-applied", "1");
+    var img = document.createElement("img");
+    img.className = "room-photo";
+    img.src = roomGalleryPhotos[i % roomGalleryPhotos.length];
+    img.alt = "";
+    img.loading = "lazy";
+    card.insertBefore(img, card.firstChild);
+  });
+}
 
 function renderHotelExtra(data) {
   var html = "";
@@ -160,7 +183,8 @@ function renderHotelExtra(data) {
     html += '<div class="gallery-strip">' +
       images.map(function (img) {
         return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
-          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.caption) + '" loading="lazy">' +
+          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
+          (img.label ? '<span class="gallery-label">' + escapeHtml(img.label) + '</span>' : '') +
         '</a>';
       }).join("") +
     '</div>';
@@ -191,6 +215,9 @@ function renderHotelExtra(data) {
   }
 
   if (html) document.getElementById("hotelExtra").innerHTML = html;
+
+  roomGalleryPhotos = data.roomGalleryPhotos || [];
+  applyRoomGalleryPhotos();
 }
 
 (function () {
@@ -264,6 +291,7 @@ function renderHotelExtra(data) {
         html += '</article>';
       });
       document.getElementById("roomsBody").innerHTML = html;
+      applyRoomGalleryPhotos();
     })
     .catch(function () {
       renderState("Couldn't load rooms", "Please check your connection and try again.");
