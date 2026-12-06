@@ -22,10 +22,6 @@
     padding: 22px 24px; margin-bottom: 18px;
   }
   .room-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
-  .room-photo {
-    width: calc(100% + 48px); height: 180px; object-fit: cover; display: block;
-    margin: -22px -24px 16px -24px; border-radius: 18px 18px 0 0;
-  }
   .room-facilities { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 16px; }
   .room-facility {
     font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
@@ -155,29 +151,6 @@ function renderState(title, message) {
 }
 
 var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
-var roomPhotoMap = {};
-
-function normalizeRoomKey(s) {
-  return String(s || "")
-    .toLowerCase().trim()
-    .replace(/\s*\(\d+\s*beds?\)\s*$/, "")
-    .replace(/\s+/g, " ");
-}
-
-function applyRoomPhotos() {
-  document.querySelectorAll(".room-card[data-room-match]").forEach(function (card) {
-    if (card.querySelector(".room-photo")) return;
-    var key = card.getAttribute("data-room-match");
-    var photo = roomPhotoMap[key];
-    if (!photo) return;
-    var img = document.createElement("img");
-    img.className = "room-photo";
-    img.src = photo;
-    img.alt = "";
-    img.loading = "lazy";
-    card.insertBefore(img, card.firstChild);
-  });
-}
 
 function renderHotelExtra(data) {
   var html = "";
@@ -218,11 +191,6 @@ function renderHotelExtra(data) {
   }
 
   if (html) document.getElementById("hotelExtra").innerHTML = html;
-
-  (data.roomPhotos || []).forEach(function (rp) {
-    roomPhotoMap[normalizeRoomKey(rp.description)] = rp.image;
-  });
-  applyRoomPhotos();
 }
 
 (function () {
@@ -274,7 +242,7 @@ function renderHotelExtra(data) {
       }
       var html = "";
       rooms.forEach(function (room) {
-        html += '<article class="room-card" data-room-match="' + escapeHtml(normalizeRoomKey(room.name)) + '"><h3>' + escapeHtml(room.name) + '</h3>';
+        html += '<article class="room-card"><h3>' + escapeHtml(room.name) + '</h3>';
         if (room.beds) html += '<p class="muted">' + escapeHtml(room.beds) + '</p>';
         if (room.facilities && room.facilities.length) {
           html += '<div class="room-facilities">' +
@@ -296,7 +264,6 @@ function renderHotelExtra(data) {
         html += '</article>';
       });
       document.getElementById("roomsBody").innerHTML = html;
-      applyRoomPhotos();
     })
     .catch(function () {
       renderState("Couldn't load rooms", "Please check your connection and try again.");

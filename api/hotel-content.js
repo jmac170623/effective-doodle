@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
         hotelIds: [hotelId],
         channelId,
         culture: "en-US",
-        contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Policies", "Rooms"],
+        contentFields: ["Basic", "Images", "Facilities", "Descriptions", "Policies"],
       }),
     });
 
@@ -58,11 +58,6 @@ module.exports = async function handler(req, res) {
 
     const data = await upstream.json();
     const hotel = (data.hotels || [])[0];
-
-    if (req.query.debugRooms) {
-      res.status(200).json({ rooms: hotel ? hotel.rooms : null });
-      return;
-    }
     if (!hotel) {
       res.status(200).json({ images: [], facilities: [], descriptions: [], policies: [] });
       return;
@@ -107,19 +102,8 @@ module.exports = async function handler(req, res) {
     });
     const policies = kept;
 
-    const roomPhotos = (hotel.rooms || [])
-      .map(function (r) {
-        var imgs = r.image || [];
-        var first = imgs[0];
-        var links = first ? first.links || [] : [];
-        var photo = links.find(function (l) { return l.size === "Standard"; }) || links[0];
-        if (!photo || !r.description) return null;
-        return { description: String(r.description).trim(), image: photo.url };
-      })
-      .filter(Boolean);
-
     res.setHeader("Cache-Control", "public, max-age=3600");
-    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies, roomPhotos: roomPhotos });
+    res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
   } catch (err) {
     res.status(502).json({ error: "Couldn't load hotel details." });
   }
