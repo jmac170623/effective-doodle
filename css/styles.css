@@ -1249,6 +1249,7 @@ input.text-hidden { color: transparent; }
 }
 
 @media (max-width: 600px) {
+  .section { padding: 48px 0; }
   .container { padding: 0 18px; }
   .steps, .steps-4, .steps-2, .destinations-grid, .footer-grid { grid-template-columns: 1fr; }
   .form-row { grid-template-columns: 1fr; }

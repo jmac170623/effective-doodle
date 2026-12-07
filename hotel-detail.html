@@ -39,34 +39,55 @@
   }
 
   .hotel-extra { margin-bottom: 36px; }
-  .gallery-strip {
-    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 36px;
-    scroll-snap-type: x proximity;
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 170px;
+    gap: 10px; margin-bottom: 36px; border-radius: 16px; overflow: hidden;
   }
-  .gallery-strip a {
-    position: relative; flex: 0 0 auto; display: block; height: 220px; border-radius: 12px; overflow: hidden;
-    scroll-snap-align: start;
-  }
-  .gallery-strip img { height: 100%; width: auto; display: block; }
+  .gallery-grid a { position: relative; display: block; overflow: hidden; }
+  .gallery-grid a:first-child { grid-column: span 2; grid-row: span 2; }
+  .gallery-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+  .gallery-grid a:hover img { transform: scale(1.05); }
   .gallery-label {
-    position: absolute; left: 8px; bottom: 8px; font-size: .72rem; font-weight: 600;
-    color: #fff; background: rgba(20,24,31,.72); padding: 4px 10px; border-radius: 999px;
+    position: absolute; left: 10px; bottom: 10px; font-size: .74rem; font-weight: 600;
+    color: #fff; background: rgba(20,24,31,.72); padding: 4px 11px; border-radius: 999px;
+  }
+  .gallery-more {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(20,24,31,.55); color: #fff; font-weight: 700; font-size: 1.15rem;
   }
   .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
   .hotel-section { margin-bottom: 32px; }
   .hotel-section p { color: var(--muted); line-height: 1.6; margin-bottom: 10px; max-width: 72ch; }
+  .about-text { position: relative; max-height: 112px; overflow: hidden; }
+  .about-text.expanded { max-height: none; }
+  .about-text:not(.expanded)::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px;
+    background: linear-gradient(transparent, var(--cream));
+  }
+  .section-toggle {
+    margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--gold-dark);
+    background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
+  }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .amenity-chip {
     font-size: .8rem; font-weight: 600; color: var(--ink);
     padding: 6px 13px; border-radius: 999px; background: var(--cream-alt); border: 1px solid var(--border);
   }
+  .amenity-chip.amenity-hidden { display: none; }
+  .amenity-chip.amenity-toggle { background: #fff; border-color: var(--gold-dark); color: var(--gold-dark); cursor: pointer; }
   .policy-note {
     background: var(--cream-alt); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 10px;
   }
   .policy-note strong { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 4px; }
   .policy-note p { margin: 0; color: var(--ink); max-width: none; }
-  @media (max-width: 480px) {
-    .gallery-strip a { height: 160px; }
+
+  @media (max-width: 760px) {
+    .gallery-grid {
+      display: flex; grid-auto-rows: unset; overflow-x: auto; scroll-snap-type: x mandatory;
+    }
+    .gallery-grid a, .gallery-grid a:first-child {
+      flex: 0 0 88%; grid-column: unset; grid-row: unset; height: 240px; scroll-snap-align: center;
+    }
   }
 </style>
 </head>
@@ -155,17 +176,22 @@ function renderState(title, message) {
 }
 
 var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
+var AMENITY_LIMIT = 12;
 
 function renderHotelExtra(data) {
   var html = "";
 
   var images = data.images || [];
   if (images.length) {
-    html += '<div class="gallery-strip">' +
-      images.map(function (img) {
+    var visible = images.slice(0, 5);
+    var extra = images.length - visible.length;
+    html += '<div class="gallery-grid">' +
+      visible.map(function (img, i) {
+        var isLast = i === visible.length - 1;
         return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
           '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
           (img.label ? '<span class="gallery-label">' + escapeHtml(img.label) + '</span>' : '') +
+          (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + ' photos</span>' : '') +
         '</a>';
       }).join("") +
     '</div>';
@@ -174,14 +200,21 @@ function renderHotelExtra(data) {
   var descriptions = data.descriptions || [];
   if (descriptions.length) {
     html += '<div class="hotel-section"><h2>About this hotel</h2>' +
-      descriptions.map(function (d) { return '<p>' + escapeHtml(d.text) + '</p>'; }).join("") +
+      '<div class="about-text" id="aboutText">' +
+        descriptions.map(function (d) { return '<p>' + escapeHtml(d.text) + '</p>'; }).join("") +
+      '</div>' +
+      '<button type="button" class="section-toggle" id="aboutToggle" style="display:none;">Read more</button>' +
     '</div>';
   }
 
   var facilities = data.facilities || [];
   if (facilities.length) {
+    var shownFacilities = facilities.slice(0, AMENITY_LIMIT);
+    var hiddenFacilities = facilities.slice(AMENITY_LIMIT);
     html += '<div class="hotel-section"><h2>Amenities</h2><div class="amenities-grid">' +
-      facilities.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+      shownFacilities.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+      hiddenFacilities.map(function (f) { return '<span class="amenity-chip amenity-hidden">' + escapeHtml(f) + '</span>'; }).join("") +
+      (hiddenFacilities.length ? '<button type="button" class="amenity-chip amenity-toggle" id="amenityToggle">+' + hiddenFacilities.length + ' more</button>' : '') +
     '</div></div>';
   }
 
@@ -195,7 +228,27 @@ function renderHotelExtra(data) {
     '</div>';
   }
 
-  if (html) document.getElementById("hotelExtra").innerHTML = html;
+  if (html) {
+    document.getElementById("hotelExtra").innerHTML = html;
+
+    var aboutText = document.getElementById("aboutText");
+    var aboutToggle = document.getElementById("aboutToggle");
+    if (aboutText && aboutToggle && aboutText.scrollHeight > aboutText.clientHeight + 4) {
+      aboutToggle.style.display = "inline-block";
+      aboutToggle.addEventListener("click", function () {
+        var expanded = aboutText.classList.toggle("expanded");
+        aboutToggle.textContent = expanded ? "Show less" : "Read more";
+      });
+    }
+
+    var amenityToggle = document.getElementById("amenityToggle");
+    if (amenityToggle) {
+      amenityToggle.addEventListener("click", function () {
+        document.querySelectorAll(".amenity-hidden").forEach(function (el) { el.classList.remove("amenity-hidden"); });
+        amenityToggle.remove();
+      });
+    }
+  }
 }
 
 (function () {
