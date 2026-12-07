@@ -134,9 +134,28 @@ module.exports = async function handler(req, res) {
       if (!groupText[p.type]) { groupText[p.type] = []; groupOrder.push(p.type); }
       groupText[p.type].push(p.text);
     });
-    const policies = groupOrder.map(function (type) {
+    const groupedPolicies = groupOrder.map(function (type) {
       return { type: type, text: groupText[type].join(" ") };
     });
+
+    // The provider splits a deposit requirement into several raw config
+    // fields (Deposit-Price, Deposit-PriceUnit, ...) instead of one sentence.
+    // Shown as-is these read like leaked internal field names, so collapse
+    // them into a single human sentence.
+    const depositFields = {};
+    const policies = [];
+    groupedPolicies.forEach(function (p) {
+      var match = /^deposit-(.+)$/i.exec(p.type);
+      if (match) {
+        depositFields[match[1].toLowerCase()] = p.text;
+      } else {
+        policies.push(p);
+      }
+    });
+    if (depositFields.price) {
+      var unit = (depositFields.priceunit || "").replace(/_/g, " ");
+      policies.push({ type: "Deposit", text: "A deposit of " + depositFields.price + (unit ? " (" + unit + ")" : "") + " is required." });
+    }
 
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.status(200).json({ images: images, facilities: facilities, descriptions: descriptions, policies: policies });
