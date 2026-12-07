@@ -150,6 +150,7 @@ module.exports = async function handler(req, res) {
         name: content.name || "Hotel " + h.id,
         city: content.contact && content.contact.address && content.contact.address.city ? content.contact.address.city.name : destination.name,
         starRating: content.starRating ? Number(content.starRating) : null,
+        propertyType: content.category || content.type || null,
         heroImage: content.heroImage || null,
         totalRate: h.rate.totalRate,
         boardBasis: h.rate.boardBasis ? h.rate.boardBasis.description : null,
