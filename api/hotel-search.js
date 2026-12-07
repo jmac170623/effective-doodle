@@ -101,26 +101,22 @@ module.exports = async function handler(req, res) {
     });
 
     if (!availabilityRes.ok) {
-      const errText = await availabilityRes.text().catch(function () { return ""; });
-      if (req.query.debugRaw) {
-        res.status(200).json({ debugStatus: availabilityRes.status, debugBody: errText.slice(0, 2000) });
-        return;
-      }
       res.status(502).json({ error: "The hotel search didn't come back cleanly. Please try again." });
       return;
     }
 
     const availability = await availabilityRes.json();
-    if (req.query.debugRaw) {
-      res.status(200).json({ debugStatus: availabilityRes.status, debugHotelCount: (availability.hotels || []).length, debugRaw: availability });
-      return;
-    }
     const hotels = Array.isArray(availability.hotels) ? availability.hotels : [];
     const currency = availability.currency || "USD";
     const token = availability.token || null;
 
     if (!hotels.length) {
-      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [] });
+      // ZentrumHub returns HTTP 200 with a {code, message} body (no "hotels" key
+      // at all) when its own upstream provider failed, as opposed to a genuine
+      // empty-availability response. Tell people the truth in that case instead
+      // of implying their search dates are the problem.
+      const providerIssue = Boolean(availability.code) && !("hotels" in availability);
+      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [], providerIssue: providerIssue });
       return;
     }
 

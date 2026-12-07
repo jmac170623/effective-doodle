@@ -250,7 +250,11 @@ function wireToolbar() {
 function renderResults(data) {
   var results = data.results || [];
   if (!results.length) {
-    renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.", data.destination);
+    if (data.providerIssue) {
+      renderState("Couldn't reach our hotel search provider", "This isn't about your dates — our supplier's service is temporarily unavailable. Please try again shortly, or get in touch and we'll sort it directly.", data.destination);
+    } else {
+      renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.", data.destination);
+    }
     return;
   }
   window.__searchData = data;
