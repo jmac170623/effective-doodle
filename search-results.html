@@ -27,30 +27,61 @@
   @media (max-width: 650px) { .results-skeleton { grid-template-columns: 1fr; } }
   .results-skeleton .skeleton-card { height: 290px; }
 
-  .results-toolbar {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
-    padding: 14px 18px; margin-bottom: 22px;
-    background: var(--cream-alt); border: 1px solid var(--border); border-radius: var(--radius);
+  .no-match-state { padding: 40px 0; text-align: center; }
+
+  .results-layout { display: grid; grid-template-columns: 260px 1fr; gap: 30px; align-items: start; }
+  .filters-sidebar {
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; position: sticky; top: 20px;
   }
-  .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .toolbar-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
-  .star-chip {
-    font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--ink);
-    background: #fff; border: 1px solid var(--border); border-radius: 999px;
-    padding: 6px 14px; cursor: pointer; transition: all .15s ease;
+  .filters-sidebar-head { display: none; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .filters-close { background: none; border: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px; }
+  .filter-group { margin-bottom: 22px; }
+  .filter-group:last-child { margin-bottom: 0; }
+  .filter-group h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+  .filter-checkbox {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: .88rem; color: var(--ink); padding: 5px 0; cursor: pointer;
   }
-  .star-chip:hover { border-color: var(--gold); }
-  .star-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .toolbar-checkbox { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--ink); cursor: pointer; }
-  .toolbar-checkbox input { accent-color: var(--gold-dark); width: 15px; height: 15px; cursor: pointer; }
+  .filter-checkbox-label { display: flex; align-items: center; }
+  .filter-checkbox input { accent-color: var(--gold-dark); width: 16px; height: 16px; cursor: pointer; margin-right: 9px; }
+  .filter-count { color: var(--muted); font-size: .8rem; }
+  .price-inputs { display: flex; align-items: center; gap: 8px; }
+  .price-inputs input {
+    width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-family: var(--font-body); font-size: .88rem; color: var(--ink);
+  }
+  .price-sep { color: var(--muted); font-size: .85rem; }
+  .filters-clear {
+    font-size: .8rem; color: var(--gold-dark); background: none; border: none;
+    cursor: pointer; padding: 0; text-decoration: underline;
+  }
+
+  .results-main { min-width: 0; }
+  .results-toolbar-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .toolbar-count { font-size: .85rem; color: var(--muted); }
   .sort-select {
     font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--ink);
     background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm);
     padding: 7px 10px; cursor: pointer;
   }
-  .toolbar-spacer { margin-left: auto; }
-  .toolbar-count { font-size: .85rem; color: var(--muted); }
-  .no-match-state { padding: 40px 0; text-align: center; }
+  .sort-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .sort-group .toolbar-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .filters-toggle-btn { display: none; }
+
+  @media (max-width: 860px) {
+    .results-layout { grid-template-columns: 1fr; }
+    .filters-sidebar {
+      display: none; position: fixed; inset: 0; z-index: 600; border-radius: 0;
+      overflow-y: auto; top: 0;
+    }
+    .filters-sidebar.open { display: block; }
+    .filters-sidebar-head { display: flex; }
+    .filters-toggle-btn { display: inline-flex; }
+  }
 </style>
 </head>
 <body>
@@ -144,24 +175,69 @@ function renderState(title, message, destination) {
     '</p><p><a href="' + backHref + '" class="btn btn-primary">Back to search</a></p></div>';
 }
 
-var filterState = { sort: "price-asc", minStars: 0, breakfastOnly: false, refundableOnly: false };
+var filterState = {
+  sort: "price-asc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
+  minPrice: "", maxPrice: "", sidebarOpen: false
+};
 
-function toolbarHtml(count) {
-  function chip(n, label) {
-    var active = filterState.minStars === n ? " active" : "";
-    return '<button type="button" class="star-chip' + active + '" data-stars="' + n + '">' + escapeHtml(label) + '</button>';
-  }
+function currentCurrency() {
+  var stored = null;
+  try { stored = localStorage.getItem("currency"); } catch (e) { /* ignore */ }
+  return CURRENCY_RATES[stored] || CURRENCY_RATES.GBP;
+}
+
+function computeFacets(results) {
+  var typeCounts = {};
+  var starCounts = {};
+  results.forEach(function (h) {
+    var t = h.propertyType || "Other";
+    typeCounts[t] = (typeCounts[t] || 0) + 1;
+    var s = h.starRating ? Math.round(h.starRating) : null;
+    if (s) starCounts[s] = (starCounts[s] || 0) + 1;
+  });
+  return { typeCounts: typeCounts, starCounts: starCounts };
+}
+
+function sidebarHtml(facets) {
+  var currency = currentCurrency();
+  var starRows = [5, 4, 3, 2, 1]
+    .filter(function (n) { return facets.starCounts[n]; })
+    .map(function (n) {
+      var checked = filterState.stars[n] ? " checked" : "";
+      return '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" class="star-filter" data-star="' + n + '"' + checked + '>' + n + (n === 1 ? " Star" : " Stars") + '</span><span class="filter-count">' + facets.starCounts[n] + '</span></label>';
+    }).join("");
+
+  var typeNames = Object.keys(facets.typeCounts).sort(function (a, b) { return facets.typeCounts[b] - facets.typeCounts[a]; });
+  var typeRows = typeNames.map(function (t) {
+    var checked = filterState.propertyTypes[t] ? " checked" : "";
+    return '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" class="type-filter" data-type="' + escapeHtml(t) + '"' + checked + '>' + escapeHtml(t) + '</span><span class="filter-count">' + facets.typeCounts[t] + '</span></label>';
+  }).join("");
+
   return (
-    '<div class="results-toolbar">' +
-      '<div class="toolbar-group">' +
-        '<span class="toolbar-label">Rating</span>' +
-        chip(0, "Any") + chip(3, "3+") + chip(4, "4+") + chip(5, "5") +
+    '<div class="filters-sidebar-head"><strong>Filters</strong><button type="button" class="filters-close" id="filtersClose">&times;</button></div>' +
+    (typeRows ? '<div class="filter-group"><h3>Property Type</h3>' + typeRows + '</div>' : '') +
+    '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
+      '<div class="price-inputs">' +
+        '<input type="number" min="0" id="filterMinPrice" placeholder="Min" value="' + escapeHtml(filterState.minPrice) + '">' +
+        '<span class="price-sep">&ndash;</span>' +
+        '<input type="number" min="0" id="filterMaxPrice" placeholder="Max" value="' + escapeHtml(filterState.maxPrice) + '">' +
       '</div>' +
-      '<div class="toolbar-group">' +
-        '<label class="toolbar-checkbox"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '> Free breakfast</label>' +
-        '<label class="toolbar-checkbox"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '> Refundable</label>' +
-      '</div>' +
-      '<div class="toolbar-group toolbar-spacer">' +
+    '</div>' +
+    (starRows ? '<div class="filter-group"><h3>Star Rating</h3>' + starRows + '</div>' : '') +
+    '<div class="filter-group"><h3>Amenities</h3>' +
+      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Free breakfast</span></label>' +
+      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '>Refundable</span></label>' +
+    '</div>' +
+    '<button type="button" class="filters-clear" id="filtersClear">Clear all filters</button>'
+  );
+}
+
+function toolbarTopHtml(count) {
+  return (
+    '<div class="results-toolbar-top">' +
+      '<button type="button" class="btn btn-outline filters-toggle-btn" id="filtersToggle">Filters</button>' +
+      '<span class="toolbar-count">' + count + (count === 1 ? " stay" : " stays") + '</span>' +
+      '<div class="sort-group">' +
         '<span class="toolbar-label">Sort</span>' +
         '<select class="sort-select" id="sortSelect">' +
           '<option value="price-asc"' + (filterState.sort === "price-asc" ? " selected" : "") + '>Price: Low to High</option>' +
@@ -169,7 +245,6 @@ function toolbarHtml(count) {
           '<option value="rating-desc"' + (filterState.sort === "rating-desc" ? " selected" : "") + '>Star Rating</option>' +
         '</select>' +
       '</div>' +
-      '<span class="toolbar-count">' + count + (count === 1 ? " stay" : " stays") + '</span>' +
     '</div>'
   );
 }
@@ -204,13 +279,29 @@ function cardHtml(h, data) {
 function renderFiltered() {
   var data = window.__searchData;
   if (!data) return;
-  var list = (data.results || []).slice();
+  var all = data.results || [];
+  var facets = computeFacets(all);
+  var currency = currentCurrency();
+  var list = all.slice();
 
-  if (filterState.minStars > 0) {
-    list = list.filter(function (h) { return (h.starRating || 0) >= filterState.minStars; });
+  var activeStars = Object.keys(filterState.stars).filter(function (k) { return filterState.stars[k]; }).map(Number);
+  if (activeStars.length) {
+    list = list.filter(function (h) { return activeStars.indexOf(Math.round(h.starRating || 0)) !== -1; });
+  }
+  var activeTypes = Object.keys(filterState.propertyTypes).filter(function (k) { return filterState.propertyTypes[k]; });
+  if (activeTypes.length) {
+    list = list.filter(function (h) { return activeTypes.indexOf(h.propertyType || "Other") !== -1; });
   }
   if (filterState.breakfastOnly) list = list.filter(function (h) { return h.freeBreakfast; });
   if (filterState.refundableOnly) list = list.filter(function (h) { return h.refundable; });
+  if (filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice))) {
+    var minUsd = Number(filterState.minPrice) / currency.rate;
+    list = list.filter(function (h) { return h.totalRate >= minUsd; });
+  }
+  if (filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice))) {
+    var maxUsd = Number(filterState.maxPrice) / currency.rate;
+    list = list.filter(function (h) { return h.totalRate <= maxUsd; });
+  }
 
   if (filterState.sort === "price-desc") {
     list.sort(function (a, b) { return b.totalRate - a.totalRate; });
@@ -220,22 +311,33 @@ function renderFiltered() {
     list.sort(function (a, b) { return a.totalRate - b.totalRate; });
   }
 
-  var html = toolbarHtml(list.length);
+  var gridHtml;
   if (!list.length) {
-    html += '<div class="no-match-state"><p class="muted">No stays match these filters. Try widening your search.</p></div>';
+    gridHtml = '<div class="no-match-state"><p class="muted">No stays match these filters. Try widening your search.</p></div>';
   } else {
-    html += '<div class="results-grid">' + list.map(function (h) { return cardHtml(h, data); }).join("") + '</div>';
+    gridHtml = '<div class="results-grid">' + list.map(function (h) { return cardHtml(h, data); }).join("") + '</div>';
   }
+
+  var html =
+    '<div class="results-layout">' +
+      '<aside class="filters-sidebar' + (filterState.sidebarOpen ? " open" : "") + '" id="filtersSidebar">' + sidebarHtml(facets) + '</aside>' +
+      '<div class="results-main">' + toolbarTopHtml(list.length) + gridHtml + '</div>' +
+    '</div>';
+
   document.getElementById("resultsBody").innerHTML = html;
-  wireToolbar();
+  wireFilters();
 }
 
-function wireToolbar() {
-  var toolbar = document.querySelector(".results-toolbar");
-  if (!toolbar) return;
-  toolbar.querySelectorAll(".star-chip").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      filterState.minStars = Number(btn.getAttribute("data-stars"));
+function wireFilters() {
+  document.querySelectorAll(".star-filter").forEach(function (el) {
+    el.addEventListener("change", function () {
+      filterState.stars[el.getAttribute("data-star")] = el.checked;
+      renderFiltered();
+    });
+  });
+  document.querySelectorAll(".type-filter").forEach(function (el) {
+    el.addEventListener("change", function () {
+      filterState.propertyTypes[el.getAttribute("data-type")] = el.checked;
       renderFiltered();
     });
   });
@@ -243,8 +345,22 @@ function wireToolbar() {
   if (breakfast) breakfast.addEventListener("change", function () { filterState.breakfastOnly = breakfast.checked; renderFiltered(); });
   var refundable = document.getElementById("filterRefundable");
   if (refundable) refundable.addEventListener("change", function () { filterState.refundableOnly = refundable.checked; renderFiltered(); });
+  var minPrice = document.getElementById("filterMinPrice");
+  if (minPrice) minPrice.addEventListener("change", function () { filterState.minPrice = minPrice.value; renderFiltered(); });
+  var maxPrice = document.getElementById("filterMaxPrice");
+  if (maxPrice) maxPrice.addEventListener("change", function () { filterState.maxPrice = maxPrice.value; renderFiltered(); });
   var sortSelect = document.getElementById("sortSelect");
   if (sortSelect) sortSelect.addEventListener("change", function () { filterState.sort = sortSelect.value; renderFiltered(); });
+  var clearBtn = document.getElementById("filtersClear");
+  if (clearBtn) clearBtn.addEventListener("click", function () {
+    filterState.stars = {}; filterState.propertyTypes = {}; filterState.breakfastOnly = false;
+    filterState.refundableOnly = false; filterState.minPrice = ""; filterState.maxPrice = "";
+    renderFiltered();
+  });
+  var toggleBtn = document.getElementById("filtersToggle");
+  if (toggleBtn) toggleBtn.addEventListener("click", function () { filterState.sidebarOpen = true; renderFiltered(); });
+  var closeBtn = document.getElementById("filtersClose");
+  if (closeBtn) closeBtn.addEventListener("click", function () { filterState.sidebarOpen = false; renderFiltered(); });
 }
 
 function renderResults(data) {
