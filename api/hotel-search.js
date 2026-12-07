@@ -120,10 +120,13 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    // Cast a wider net on price (cheapest-first would skew every destination
+    // toward hostels/budget chains), then re-rank by quality below once we
+    // have star ratings, keeping only the best of this candidate pool.
     const top = hotels
       .slice()
       .sort(function (a, b) { return (a.rate.totalRate || 0) - (b.rate.totalRate || 0); })
-      .slice(0, 12);
+      .slice(0, 40);
 
     const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
       method: "POST",
@@ -148,21 +151,30 @@ module.exports = async function handler(req, res) {
       (content.hotels || []).forEach(function (h) { contentById[h.id] = h; });
     }
 
-    const results = top.map(function (h) {
-      const content = contentById[h.id] || {};
-      return {
-        id: h.id,
-        name: content.name || "Hotel " + h.id,
-        city: content.contact && content.contact.address && content.contact.address.city ? content.contact.address.city.name : destination.name,
-        starRating: content.starRating ? Number(content.starRating) : null,
-        propertyType: content.category || content.type || null,
-        heroImage: content.heroImage || null,
-        totalRate: h.rate.totalRate,
-        boardBasis: h.rate.boardBasis ? h.rate.boardBasis.description : null,
-        refundable: h.rate.refundability === "Refundable",
-        freeBreakfast: Boolean(h.options && h.options.freeBreakfast),
-      };
-    });
+    const results = top
+      .map(function (h) {
+        const content = contentById[h.id] || {};
+        return {
+          id: h.id,
+          name: content.name || "Hotel " + h.id,
+          city: content.contact && content.contact.address && content.contact.address.city ? content.contact.address.city.name : destination.name,
+          starRating: content.starRating ? Number(content.starRating) : null,
+          propertyType: content.category || content.type || null,
+          heroImage: content.heroImage || null,
+          totalRate: h.rate.totalRate,
+          boardBasis: h.rate.boardBasis ? h.rate.boardBasis.description : null,
+          refundable: h.rate.refundability === "Refundable",
+          freeBreakfast: Boolean(h.options && h.options.freeBreakfast),
+        };
+      })
+      // Quality first (unrated properties sort last), price as tiebreaker,
+      // then keep only the top 12 — this is what actually fixes showing
+      // hostels on a site positioned as a high-end booking service.
+      .sort(function (a, b) {
+        const starDiff = (b.starRating || 0) - (a.starRating || 0);
+        return starDiff !== 0 ? starDiff : a.totalRate - b.totalRate;
+      })
+      .slice(0, 12);
 
     res.setHeader("Cache-Control", "public, max-age=60");
     res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results });
