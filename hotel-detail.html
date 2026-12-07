@@ -259,7 +259,7 @@ function renderHotelExtra(data) {
             formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
           html += '<div class="rate-row">' +
             '<div class="rate-tags">' +
-              (rate.refundable ? '<span class="result-tag">Refundable</span>' : '<span class="result-tag">Non-refundable</span>') +
+              (rate.refundable ? '<span class="result-tag result-tag-positive">Free cancellation</span>' : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
               (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
             '</div>' +
             '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +

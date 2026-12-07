@@ -24,11 +24,21 @@
   }
   .result-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
   .result-photo {
-    width: 260px; flex-shrink: 0; overflow: hidden;
+    width: 260px; flex-shrink: 0; overflow: hidden; position: relative;
     background: linear-gradient(135deg, #2c3e50, #4c6a7a);
   }
   .result-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .result-rating-badge {
+    position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 3px;
+    background: var(--ink); color: #fff; font-family: var(--font-head); font-weight: 800;
+    font-size: .8rem; padding: 4px 9px; border-radius: 999px; box-shadow: var(--shadow);
+  }
+  .result-rating-star { color: var(--gold-light); font-size: .7rem; }
   .result-info { flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; }
+  .result-type-tag {
+    font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--gold-dark); margin-bottom: 4px;
+  }
   .result-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
   .result-cta {
     flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
@@ -62,30 +72,51 @@
   .results-layout { display: grid; grid-template-columns: 260px 1fr; gap: 30px; align-items: start; }
   .filters-sidebar {
     background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 20px; position: sticky; top: 20px;
+    border-top: 3px solid var(--gold-dark); padding: 22px; position: sticky; top: 20px;
   }
   .filters-sidebar-head { display: none; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .filters-sidebar-head strong { font-family: var(--font-head); font-size: 1rem; }
+  .filters-title {
+    display: none; font-family: var(--font-head); font-weight: 800; font-size: .95rem;
+    letter-spacing: .02em; color: var(--ink); margin: 0 0 18px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
   .filters-close { background: none; border: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px; }
-  .filter-group { margin-bottom: 22px; }
-  .filter-group:last-child { margin-bottom: 0; }
-  .filter-group h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+  .filter-group + .filter-group { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .filter-group h3 { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gold-dark); font-weight: 700; margin-bottom: 12px; }
   .filter-checkbox {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: .88rem; color: var(--ink); padding: 5px 0; cursor: pointer;
+    font-size: .88rem; color: var(--ink); padding: 6px 0; cursor: pointer; transition: color .15s ease;
   }
+  .filter-checkbox:hover { color: var(--gold-dark); }
   .filter-checkbox-label { display: flex; align-items: center; }
   .filter-checkbox input { accent-color: var(--gold-dark); width: 16px; height: 16px; cursor: pointer; margin-right: 9px; }
-  .filter-count { color: var(--muted); font-size: .8rem; }
-  .price-inputs { display: flex; align-items: center; gap: 8px; }
-  .price-inputs input {
-    width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border);
-    border-radius: var(--radius-sm); font-family: var(--font-body); font-size: .88rem; color: var(--ink);
+  .filter-stars { color: var(--gold); letter-spacing: 1px; margin-right: 2px; }
+  .filter-count {
+    color: var(--muted); font-size: .72rem; font-weight: 600; background: var(--cream-alt);
+    padding: 2px 7px; border-radius: 999px;
   }
+  .price-inputs { display: flex; align-items: center; gap: 8px; }
+  .price-input-wrap { position: relative; flex: 1; min-width: 0; }
+  .price-input-wrap .price-currency {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: .85rem; pointer-events: none;
+  }
+  .price-inputs input {
+    width: 100%; min-width: 0; padding: 8px 10px 8px 22px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-family: var(--font-body); font-size: .88rem; color: var(--ink);
+    background: #fff; transition: border-color .15s ease;
+  }
+  .price-inputs input:focus { border-color: var(--gold-dark); outline: none; }
   .price-sep { color: var(--muted); font-size: .85rem; }
   .filters-clear {
-    font-size: .8rem; color: var(--gold-dark); background: none; border: none;
-    cursor: pointer; padding: 0; text-decoration: underline;
+    width: 100%; font-size: .8rem; font-weight: 600; color: var(--gold-dark); background: #fff;
+    border: 1px solid var(--gold-dark); border-radius: 999px; padding: 9px 0;
+    cursor: pointer; transition: background .15s ease, color .15s ease;
   }
+  .filters-clear:hover { background: var(--gold-dark); color: #fff; }
+
+  @media (min-width: 861px) { .filters-title { display: block; } }
 
   .results-main { min-width: 0; }
   .results-toolbar-top {
@@ -187,11 +218,6 @@ function formatDate(iso) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function starString(n) {
-  if (!n || n < 1) return "";
-  return " · " + Array(n + 1).join("★");
-}
-
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -236,7 +262,8 @@ function sidebarHtml(facets) {
     .filter(function (n) { return facets.starCounts[n]; })
     .map(function (n) {
       var checked = filterState.stars[n] ? " checked" : "";
-      return '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" class="star-filter" data-star="' + n + '"' + checked + '>' + n + (n === 1 ? " Star" : " Stars") + '</span><span class="filter-count">' + facets.starCounts[n] + '</span></label>';
+      var glyphs = Array(n + 1).join("&#9733;");
+      return '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" class="star-filter" data-star="' + n + '"' + checked + '><span class="filter-stars">' + glyphs + '</span>' + n + (n === 1 ? " Star" : " Stars") + '</span><span class="filter-count">' + facets.starCounts[n] + '</span></label>';
     }).join("");
 
   var typeNames = Object.keys(facets.typeCounts).sort(function (a, b) { return facets.typeCounts[b] - facets.typeCounts[a]; });
@@ -246,19 +273,20 @@ function sidebarHtml(facets) {
   }).join("");
 
   return (
+    '<h2 class="filters-title">Filter Your Stay</h2>' +
     '<div class="filters-sidebar-head"><strong>Filters</strong><button type="button" class="filters-close" id="filtersClose">&times;</button></div>' +
     (typeRows ? '<div class="filter-group"><h3>Property Type</h3>' + typeRows + '</div>' : '') +
     '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
       '<div class="price-inputs">' +
-        '<input type="number" min="0" id="filterMinPrice" placeholder="Min" value="' + escapeHtml(filterState.minPrice) + '">' +
+        '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMinPrice" placeholder="Min" value="' + escapeHtml(filterState.minPrice) + '"></div>' +
         '<span class="price-sep">&ndash;</span>' +
-        '<input type="number" min="0" id="filterMaxPrice" placeholder="Max" value="' + escapeHtml(filterState.maxPrice) + '">' +
+        '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMaxPrice" placeholder="Max" value="' + escapeHtml(filterState.maxPrice) + '"></div>' +
       '</div>' +
     '</div>' +
     (starRows ? '<div class="filter-group"><h3>Star Rating</h3>' + starRows + '</div>' : '') +
     '<div class="filter-group"><h3>Amenities</h3>' +
       '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Free breakfast</span></label>' +
-      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '>Refundable</span></label>' +
+      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '>Free cancellation</span></label>' +
     '</div>' +
     '<button type="button" class="filters-clear" id="filtersClear">Clear all filters</button>'
   );
@@ -285,19 +313,25 @@ function cardHtml(h, data) {
   var photo = h.heroImage
     ? '<img src="' + escapeHtml(h.heroImage) + '" alt="" loading="lazy" onerror="this.closest(\'.result-photo\').style.background=\'linear-gradient(135deg,#2c3e50,#4c6a7a)\'; this.remove();">'
     : "";
+  var ratingBadge = h.starRating
+    ? '<span class="result-rating-badge">' + h.starRating + '<span class="result-rating-star">&#9733;</span></span>'
+    : "";
   var detailParams = new URLSearchParams({
     hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
     destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
   });
   return (
     '<article class="result-card">' +
-      '<div class="result-photo">' + photo + '</div>' +
+      '<div class="result-photo">' + photo + ratingBadge + '</div>' +
       '<div class="result-info">' +
+        (h.propertyType ? '<span class="result-type-tag">' + escapeHtml(h.propertyType) + '</span>' : '') +
         '<h3>' + escapeHtml(h.name) + '</h3>' +
-        '<p class="muted">' + escapeHtml(h.city) + starString(h.starRating) + '</p>' +
+        '<p class="muted">' + escapeHtml(h.city) + '</p>' +
         '<div class="result-tags">' +
-          (h.freeBreakfast ? '<span class="result-tag">Free breakfast</span>' : '') +
-          (h.refundable ? '<span class="result-tag">Refundable</span>' : '') +
+          (h.freeBreakfast ? '<span class="result-tag result-tag-positive">Free breakfast</span>' : '') +
+          (h.refundable
+            ? '<span class="result-tag result-tag-positive">Free cancellation</span>'
+            : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
         '</div>' +
       '</div>' +
       '<div class="result-cta">' +
