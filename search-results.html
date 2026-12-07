@@ -71,6 +71,8 @@
   .sort-group { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .sort-group .toolbar-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
   .filters-toggle-btn { display: none; }
+  .load-more-wrap { text-align: center; margin-top: 28px; }
+  .load-more-wrap p { margin-bottom: 12px; }
 
   @media (max-width: 860px) {
     .results-layout { grid-template-columns: 1fr; }
@@ -318,10 +320,21 @@ function renderFiltered() {
     gridHtml = '<div class="results-grid">' + list.map(function (h) { return cardHtml(h, data); }).join("") + '</div>';
   }
 
+  var loaded = all.length;
+  var totalAvailable = typeof data.total === "number" ? data.total : loaded;
+  var loadMoreHtml = "";
+  if (loaded < totalAvailable) {
+    loadMoreHtml =
+      '<div class="load-more-wrap">' +
+        '<p class="muted">Showing ' + loaded + ' of ' + totalAvailable.toLocaleString() + ' stays</p>' +
+        '<button type="button" class="btn btn-outline" id="loadMoreBtn">Load more stays</button>' +
+      '</div>';
+  }
+
   var html =
     '<div class="results-layout">' +
       '<aside class="filters-sidebar' + (filterState.sidebarOpen ? " open" : "") + '" id="filtersSidebar">' + sidebarHtml(facets) + '</aside>' +
-      '<div class="results-main">' + toolbarTopHtml(list.length) + gridHtml + '</div>' +
+      '<div class="results-main">' + toolbarTopHtml(list.length) + gridHtml + loadMoreHtml + '</div>' +
     '</div>';
 
   document.getElementById("resultsBody").innerHTML = html;
@@ -361,7 +374,15 @@ function wireFilters() {
   if (toggleBtn) toggleBtn.addEventListener("click", function () { filterState.sidebarOpen = true; renderFiltered(); });
   var closeBtn = document.getElementById("filtersClose");
   if (closeBtn) closeBtn.addEventListener("click", function () { filterState.sidebarOpen = false; renderFiltered(); });
+  var loadMoreBtn = document.getElementById("loadMoreBtn");
+  if (loadMoreBtn) loadMoreBtn.addEventListener("click", function () {
+    loadMoreBtn.textContent = "Loading…";
+    loadMoreBtn.disabled = true;
+    loadNextPage();
+  });
 }
+
+var PAGE_SIZE = 24;
 
 function renderResults(data) {
   var results = data.results || [];
@@ -375,6 +396,26 @@ function renderResults(data) {
   }
   window.__searchData = data;
   renderFiltered();
+}
+
+function loadNextPage() {
+  var p = window.__searchParams;
+  var data = window.__searchData;
+  if (!p || !data) return;
+  var nextOffset = data.results.length;
+  var url = API_BASE + "/api/hotel-search?" + new URLSearchParams({
+    destination: p.destination, checkIn: p.checkIn, checkOut: p.checkOut, occupancies: p.occupancies,
+    offset: nextOffset, limit: PAGE_SIZE
+  }).toString();
+
+  fetch(url)
+    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+    .then(function (r) {
+      if (!r.ok) return;
+      data.results = data.results.concat(r.body.results || []);
+      data.total = r.body.total;
+      renderFiltered();
+    });
 }
 
 (function () {
@@ -396,8 +437,11 @@ function renderResults(data) {
     formatDate(checkIn) + " – " + formatDate(checkOut) + (guestsLabel ? " · " + guestsLabel : "");
   document.title = destination + " | 365 Travel";
 
+  window.__searchParams = { destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies };
+
   var url = API_BASE + "/api/hotel-search?" + new URLSearchParams({
-    destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies
+    destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies,
+    offset: 0, limit: PAGE_SIZE
   }).toString();
 
   fetch(url)

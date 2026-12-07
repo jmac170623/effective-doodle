@@ -116,39 +116,49 @@ module.exports = async function handler(req, res) {
       // empty-availability response. Tell people the truth in that case instead
       // of implying their search dates are the problem.
       const providerIssue = Boolean(availability.code) && !("hotels" in availability);
-      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [], providerIssue: providerIssue });
+      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, total: 0, offset: 0, limit: 0, results: [], providerIssue: providerIssue });
       return;
     }
 
-    const top = hotels
+    // No artificial cap on how many properties exist for a destination — a
+    // destination can have 1,000+ results, so we paginate instead of
+    // silently hiding everything past some fixed cutoff. Only this page's
+    // hotels get a (paid) content lookup; the rest stay unfetched until
+    // asked for.
+    const sorted = hotels
       .slice()
-      .sort(function (a, b) { return (a.rate.totalRate || 0) - (b.rate.totalRate || 0); })
-      .slice(0, 12);
+      .sort(function (a, b) { return (a.rate.totalRate || 0) - (b.rate.totalRate || 0); });
 
-    const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        accountId,
-        apiKey,
-        "customer-ip": customerIp,
-        correlationId: correlationIdBase + "-content",
-      },
-      body: JSON.stringify({
-        hotelIds: top.map(function (h) { return h.id; }),
-        channelId,
-        culture: "en-US",
-        contentFields: ["Basic"],
-      }),
-    });
+    const total = sorted.length;
+    const limit = Math.min(Math.max(parseInt(q.limit, 10) || 24, 1), 48);
+    const offset = Math.min(Math.max(parseInt(q.offset, 10) || 0, 0), total);
+    const page = sorted.slice(offset, offset + limit);
 
     const contentById = {};
-    if (contentRes.ok) {
-      const content = await contentRes.json();
-      (content.hotels || []).forEach(function (h) { contentById[h.id] = h; });
+    if (page.length) {
+      const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          accountId,
+          apiKey,
+          "customer-ip": customerIp,
+          correlationId: correlationIdBase + "-content",
+        },
+        body: JSON.stringify({
+          hotelIds: page.map(function (h) { return h.id; }),
+          channelId,
+          culture: "en-US",
+          contentFields: ["Basic"],
+        }),
+      });
+      if (contentRes.ok) {
+        const content = await contentRes.json();
+        (content.hotels || []).forEach(function (h) { contentById[h.id] = h; });
+      }
     }
 
-    const results = top.map(function (h) {
+    const results = page.map(function (h) {
       const content = contentById[h.id] || {};
       return {
         id: h.id,
@@ -165,7 +175,7 @@ module.exports = async function handler(req, res) {
     });
 
     res.setHeader("Cache-Control", "public, max-age=60");
-    res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results });
+    res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, total, offset, limit, results });
   } catch (err) {
     res.status(502).json({ error: "The hotel search failed to load. Please try again." });
   }
