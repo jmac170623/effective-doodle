@@ -111,7 +111,12 @@ module.exports = async function handler(req, res) {
     const token = availability.token || null;
 
     if (!hotels.length) {
-      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [] });
+      // ZentrumHub returns HTTP 200 with a {code, message} body (no "hotels" key
+      // at all) when its own upstream provider failed, as opposed to a genuine
+      // empty-availability response. Tell people the truth in that case instead
+      // of implying their search dates are the problem.
+      const providerIssue = Boolean(availability.code) && !("hotels" in availability);
+      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, results: [], providerIssue: providerIssue });
       return;
     }
 
@@ -150,6 +155,7 @@ module.exports = async function handler(req, res) {
         name: content.name || "Hotel " + h.id,
         city: content.contact && content.contact.address && content.contact.address.city ? content.contact.address.city.name : destination.name,
         starRating: content.starRating ? Number(content.starRating) : null,
+        propertyType: content.category || content.type || null,
         heroImage: content.heroImage || null,
         totalRate: h.rate.totalRate,
         boardBasis: h.rate.boardBasis ? h.rate.boardBasis.description : null,
