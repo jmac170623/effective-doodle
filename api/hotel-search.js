@@ -101,11 +101,20 @@ module.exports = async function handler(req, res) {
     });
 
     if (!availabilityRes.ok) {
+      const errText = await availabilityRes.text().catch(function () { return ""; });
+      if (req.query.debugRaw) {
+        res.status(200).json({ debugStatus: availabilityRes.status, debugBody: errText.slice(0, 2000) });
+        return;
+      }
       res.status(502).json({ error: "The hotel search didn't come back cleanly. Please try again." });
       return;
     }
 
     const availability = await availabilityRes.json();
+    if (req.query.debugRaw) {
+      res.status(200).json({ debugStatus: availabilityRes.status, debugHotelCount: (availability.hotels || []).length, debugRaw: availability });
+      return;
+    }
     const hotels = Array.isArray(availability.hotels) ? availability.hotels : [];
     const currency = availability.currency || "USD";
     const token = availability.token || null;
