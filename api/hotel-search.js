@@ -110,6 +110,11 @@ module.exports = async function handler(req, res) {
     const currency = availability.currency || "USD";
     const token = availability.token || null;
 
+    if (req.query.debugCount) {
+      res.status(200).json({ totalHotels: hotels.length });
+      return;
+    }
+
     if (!hotels.length) {
       // ZentrumHub returns HTTP 200 with a {code, message} body (no "hotels" key
       // at all) when its own upstream provider failed, as opposed to a genuine
