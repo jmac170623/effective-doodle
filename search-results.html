@@ -16,16 +16,46 @@
 <style>
   .results-head { margin-bottom: 28px; }
   .results-head .muted { margin-top: 6px; }
-  .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
-  @media (max-width: 900px) { .results-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 650px) { .results-grid { grid-template-columns: 1fr; } }
-  .result-photo { padding: 0; overflow: hidden; background: linear-gradient(135deg, #2c3e50, #4c6a7a); }
+
+  .results-grid { display: flex; flex-direction: column; gap: 18px; }
+  .result-card {
+    display: flex; align-items: stretch; background: #fff; border-radius: 18px;
+    box-shadow: var(--shadow); overflow: hidden; transition: box-shadow .2s ease, transform .2s ease;
+  }
+  .result-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .result-photo {
+    width: 260px; flex-shrink: 0; overflow: hidden;
+    background: linear-gradient(135deg, #2c3e50, #4c6a7a);
+  }
   .result-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .result-info { flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; }
   .result-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-  .results-skeleton { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
-  @media (max-width: 900px) { .results-skeleton { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 650px) { .results-skeleton { grid-template-columns: 1fr; } }
-  .results-skeleton .skeleton-card { height: 290px; }
+  .result-cta {
+    flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+    gap: 12px; padding: 20px 24px; border-left: 1px solid var(--border); text-align: right;
+  }
+
+  .results-skeleton { display: flex; flex-direction: column; gap: 18px; }
+  .results-skeleton .skeleton-card { height: 150px; }
+
+  @media (max-width: 700px) {
+    .result-card { flex-direction: column; }
+    .result-photo { width: 100%; height: 180px; }
+    .result-cta { flex-direction: row; align-items: center; justify-content: space-between; border-left: none; border-top: 1px solid var(--border); width: 100%; }
+  }
+
+  .result-cta .price { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .result-cta .price-label {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); font-weight: 600;
+  }
+  .result-cta .price-line { display: flex; align-items: baseline; gap: 4px; }
+  .result-cta .price-amount {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 800;
+    color: var(--ink); line-height: 1;
+  }
+  .result-cta .price-unit { font-size: .85rem; color: var(--muted); font-weight: 500; text-transform: none; }
+  @media (max-width: 700px) { .result-cta .price { align-items: flex-start; } }
 
   .no-match-state { padding: 40px 0; text-align: center; }
 
@@ -260,19 +290,22 @@ function cardHtml(h, data) {
     destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
   });
   return (
-    '<article class="dest-card result-card">' +
-      '<div class="dest-photo result-photo">' + photo + '</div>' +
-      '<div class="dest-body">' +
+    '<article class="result-card">' +
+      '<div class="result-photo">' + photo + '</div>' +
+      '<div class="result-info">' +
         '<h3>' + escapeHtml(h.name) + '</h3>' +
         '<p class="muted">' + escapeHtml(h.city) + starString(h.starRating) + '</p>' +
         '<div class="result-tags">' +
           (h.freeBreakfast ? '<span class="result-tag">Free breakfast</span>' : '') +
           (h.refundable ? '<span class="result-tag">Refundable</span>' : '') +
         '</div>' +
-        '<div class="dest-foot">' +
-          '<span class="price">From <span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
-          '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
-        '</div>' +
+      '</div>' +
+      '<div class="result-cta">' +
+        '<span class="price">' +
+          '<span class="price-label">From</span>' +
+          '<span class="price-line"><span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
+        '</span>' +
+        '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
       '</div>' +
     '</article>'
   );
