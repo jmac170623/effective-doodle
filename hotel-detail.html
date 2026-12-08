@@ -40,6 +40,7 @@
   }
   .rate-row:first-of-type { border-top: none; }
   .rate-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rate-pay-error { font-size: .78rem; color: #c0392b; }
   .room-toggle { display: inline-block; margin: 8px 0 14px; }
   .room-more { margin-bottom: 14px; }
   .room-more .room-facilities { margin-bottom: 10px; }
@@ -157,11 +158,18 @@ var CURRENCY_RATES = {
   EUR: { rate: 0.92, symbol: "€" },
   AUD: { rate: 1.52, symbol: "A$" }
 };
-function formatPrice(usdAmount) {
+function currentCurrencyCode() {
   var stored = null;
   try { stored = localStorage.getItem("currency"); } catch (e) { /* ignore */ }
-  var currency = CURRENCY_RATES[stored] || CURRENCY_RATES.GBP;
+  return CURRENCY_RATES[stored] ? stored : "GBP";
+}
+function formatPrice(usdAmount) {
+  var currency = CURRENCY_RATES[currentCurrencyCode()];
   return currency.symbol + Math.round(usdAmount * currency.rate).toLocaleString();
+}
+function convertedAmount(usdAmount) {
+  var currency = CURRENCY_RATES[currentCurrencyCode()];
+  return Math.round(usdAmount * currency.rate);
 }
 
 function formatDate(iso) {
@@ -334,7 +342,7 @@ function renderHotelExtra(data) {
     return sentence;
   }
 
-  function roomCardHtml(room, photo, index) {
+  function roomCardHtml(room, photo, index, paymentsEnabled) {
     var displayName = stripParens(room.name) || room.name;
     var photoHtml = photo
       ? '<div class="room-photo"><img src="' + escapeHtml(photo.thumb) + '" alt="" loading="lazy"></div>'
@@ -350,13 +358,27 @@ function renderHotelExtra(data) {
     var ratesHtml = room.rates.map(function (rate) {
       var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
         formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
+      var ctaHtml;
+      if (paymentsEnabled) {
+        var payload = {
+          hotelId: hotelId, hotelName: name, roomName: room.name, rateId: rate.rateId, token: token,
+          totalRate: convertedAmount(rate.totalRate), currency: currentCurrencyCode(),
+          checkIn: checkIn, checkOut: checkOut, destination: destination, guestsLabel: guestsLabel,
+          baseCurrency: "USD", baseRate: rate.totalRate
+        };
+        ctaHtml =
+          '<button type="button" class="btn btn-primary pay-btn" data-payload=\'' + escapeHtml(JSON.stringify(payload)) + '\'>Pay &amp; Book</button>' +
+          '<span class="rate-pay-error muted" hidden>Something went wrong. Please try again.</span>';
+      } else {
+        ctaHtml = '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>';
+      }
       return '<div class="rate-row">' +
         '<div class="rate-tags">' +
           (rate.refundable ? '<span class="result-tag result-tag-positive">Free cancellation</span>' : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
           (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
         '</div>' +
         '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
-        '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
+        ctaHtml +
       '</div>';
     }).join("");
 
@@ -385,10 +407,10 @@ function renderHotelExtra(data) {
     );
   }
 
-  function renderRooms(rooms, photoPool) {
+  function renderRooms(rooms, photoPool, paymentsEnabled) {
     var html = rooms.map(function (room, i) {
       var photo = photoPool.length ? photoPool[i % photoPool.length] : null;
-      return roomCardHtml(room, photo, i);
+      return roomCardHtml(room, photo, i, paymentsEnabled);
     }).join("");
     document.getElementById("roomsBody").innerHTML = html;
 
@@ -397,6 +419,32 @@ function renderHotelExtra(data) {
         var panel = document.getElementById(btn.getAttribute("data-target"));
         panel.hidden = !panel.hidden;
         btn.textContent = panel.hidden ? "Room details" : "Hide details";
+      });
+    });
+
+    document.querySelectorAll(".pay-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var payload = JSON.parse(btn.getAttribute("data-payload"));
+        var errorEl = btn.nextElementSibling;
+        btn.disabled = true;
+        btn.textContent = "Redirecting…";
+        if (errorEl) errorEl.hidden = true;
+
+        fetch(API_BASE + "/api/create-checkout-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+          .then(function (r) {
+            if (!r.ok || !r.body.url) throw new Error("checkout failed");
+            window.location.href = r.body.url;
+          })
+          .catch(function () {
+            btn.disabled = false;
+            btn.textContent = "Pay & Book";
+            if (errorEl) errorEl.hidden = false;
+          });
       });
     });
   }
@@ -412,9 +460,14 @@ function renderHotelExtra(data) {
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
     .catch(function () { return { ok: false, body: null, networkError: true }; });
 
-  Promise.all([contentPromise, roomsPromise]).then(function (results) {
+  var paymentsPromise = fetch(API_BASE + "/api/payments-status")
+    .then(function (res) { return res.ok ? res.json() : { enabled: false }; })
+    .catch(function () { return { enabled: false }; });
+
+  Promise.all([contentPromise, roomsPromise, paymentsPromise]).then(function (results) {
     var contentData = results[0];
     var r = results[1];
+    var paymentsEnabled = Boolean(results[2] && results[2].enabled);
 
     if (r.networkError) {
       renderState("Couldn't load rooms", "Please check your connection and try again.");
@@ -434,7 +487,7 @@ function renderHotelExtra(data) {
       return ROOM_PHOTO_CATEGORIES.indexOf(img.category) !== -1;
     });
 
-    renderRooms(rooms, photoPool);
+    renderRooms(rooms, photoPool, paymentsEnabled);
   });
 })();
 </script>
