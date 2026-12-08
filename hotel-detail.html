@@ -282,7 +282,12 @@ function renderHotelExtra(data) {
 
   var ROOM_PHOTO_CATEGORIES = ["guest_rooms", "hotel_rooms"];
 
+  function stripParens(s) {
+    return String(s || "").replace(/\s*\([^)]*\)/g, "").trim();
+  }
+
   function roomCardHtml(room, photo) {
+    var displayName = stripParens(room.name) || room.name;
     var photoHtml = photo
       ? '<div class="room-photo"><img src="' + escapeHtml(photo.thumb) + '" alt="" loading="lazy"></div>'
       : "";
@@ -308,7 +313,7 @@ function renderHotelExtra(data) {
       '<article class="room-card">' +
         photoHtml +
         '<div class="room-info">' +
-          '<h3>' + escapeHtml(room.name) + '</h3>' +
+          '<h3>' + escapeHtml(displayName) + '</h3>' +
           (room.beds ? '<p class="muted">' + escapeHtml(room.beds) + '</p>' : '') +
           facilitiesHtml +
           ratesHtml +
