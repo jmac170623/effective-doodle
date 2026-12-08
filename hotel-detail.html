@@ -21,12 +21,8 @@
     background: #fff; border-radius: 18px; box-shadow: var(--shadow);
     padding: 22px 24px; margin-bottom: 18px; display: flex; gap: 20px;
   }
-  .room-photo { width: 160px; flex-shrink: 0; border-radius: 14px; overflow: hidden; position: relative; }
+  .room-photo { width: 160px; flex-shrink: 0; border-radius: 14px; overflow: hidden; }
   .room-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .room-photo-caption {
-    position: absolute; left: 8px; bottom: 8px; font-size: .62rem; font-weight: 600;
-    letter-spacing: .02em; color: #fff; background: rgba(20,24,31,.68); padding: 3px 8px; border-radius: 999px;
-  }
   .room-info { flex: 1; min-width: 0; }
   .room-info h3 { font-size: 1.1rem; margin-bottom: 4px; }
   @media (max-width: 600px) {
@@ -288,7 +284,7 @@ function renderHotelExtra(data) {
 
   function roomCardHtml(room, photo) {
     var photoHtml = photo
-      ? '<div class="room-photo"><img src="' + escapeHtml(photo.thumb) + '" alt="" loading="lazy"><span class="room-photo-caption">Representative photo</span></div>'
+      ? '<div class="room-photo"><img src="' + escapeHtml(photo.thumb) + '" alt="" loading="lazy"></div>'
       : "";
     var facilitiesHtml = room.facilities && room.facilities.length
       ? '<div class="room-facilities">' +
