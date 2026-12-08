@@ -49,7 +49,6 @@ module.exports = async function handler(req, res) {
     }
 
     const data = await upstream.json();
-    if (q.debugRaw) { res.status(200).json(data); return; }
     const hotel = data.hotel || {};
     const roomsById = {};
     (hotel.rooms || []).forEach(function (r) {

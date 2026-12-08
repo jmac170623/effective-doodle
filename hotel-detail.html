@@ -318,7 +318,7 @@ function renderHotelExtra(data) {
     var clauses = rates.map(function (rate) {
       var priceStr = formatPrice(rate.totalRate);
       if (rate.refundable && rate.freeCancellationUntil) {
-        return priceStr + " with free cancellation up to " + formatDate(rate.freeCancellationUntil);
+        return priceStr + " with free cancellation up to " + formatDate(rate.freeCancellationUntil.slice(0, 10));
       }
       if (rate.refundable) {
         return priceStr + " with free cancellation";
