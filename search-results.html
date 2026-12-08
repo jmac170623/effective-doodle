@@ -235,7 +235,7 @@ function renderState(title, message, destination) {
 }
 
 var filterState = {
-  sort: "price-asc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
+  sort: "rating-desc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
   minPrice: "", maxPrice: "", sidebarOpen: false
 };
 
@@ -377,7 +377,7 @@ function renderFiltered() {
   if (filterState.sort === "price-desc") {
     list.sort(function (a, b) { return b.totalRate - a.totalRate; });
   } else if (filterState.sort === "rating-desc") {
-    list.sort(function (a, b) { return (b.starRating || 0) - (a.starRating || 0); });
+    list.sort(function (a, b) { return (b.starRating || 0) - (a.starRating || 0) || a.totalRate - b.totalRate; });
   } else {
     list.sort(function (a, b) { return a.totalRate - b.totalRate; });
   }
