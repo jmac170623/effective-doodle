@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const upstream = await fetch(
-      "https://autosuggest.travel.zentrumhub.com/api/locations/locationcontent/autosuggest?term=" + encodeURIComponent(term),
+      "https://rapidsearch.travel.zentrumhub.com/api/locations/locationcontent/autosuggest?term=" + encodeURIComponent(term),
       { headers: { accountId: process.env.ZENTRUMHUB_ACCOUNT_ID } }
     );
 
