@@ -47,10 +47,6 @@
   .gallery-grid a:first-child { grid-column: span 2; grid-row: span 2; }
   .gallery-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
   .gallery-grid a:hover img { transform: scale(1.05); }
-  .gallery-label {
-    position: absolute; left: 10px; bottom: 10px; font-size: .74rem; font-weight: 600;
-    color: #fff; background: rgba(20,24,31,.72); padding: 4px 11px; border-radius: 999px;
-  }
   .gallery-more {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     background: rgba(20,24,31,.55); color: #fff; font-weight: 700; font-size: 1.15rem;
@@ -190,7 +186,6 @@ function renderHotelExtra(data) {
         var isLast = i === visible.length - 1;
         return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
           '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
-          (img.label ? '<span class="gallery-label">' + escapeHtml(img.label) + '</span>' : '') +
           (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + ' photos</span>' : '') +
         '</a>';
       }).join("") +
