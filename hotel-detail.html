@@ -51,17 +51,27 @@
   }
 
   .hotel-extra { margin-bottom: 36px; }
-  .gallery-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 170px;
-    gap: 10px; margin-bottom: 36px; border-radius: 16px; overflow: hidden;
+  .gallery-hero {
+    position: relative; display: block; border-radius: 18px; overflow: hidden; margin-bottom: 10px;
   }
-  .gallery-grid a { position: relative; display: block; overflow: hidden; }
-  .gallery-grid a:first-child { grid-column: span 2; grid-row: span 2; }
-  .gallery-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
-  .gallery-grid a:hover img { transform: scale(1.05); }
+  .gallery-hero img {
+    width: 100%; height: clamp(240px, 46vw, 460px); object-fit: cover; display: block;
+    transition: transform .4s ease;
+  }
+  .gallery-hero:hover img { transform: scale(1.03); }
+  .gallery-thumbs {
+    display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity;
+    margin-bottom: 36px; padding-bottom: 2px;
+  }
+  .gallery-thumbs a {
+    position: relative; flex: 0 0 130px; height: 92px; border-radius: 12px; overflow: hidden;
+    scroll-snap-align: start;
+  }
+  .gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+  .gallery-thumbs a:hover img { transform: scale(1.08); }
   .gallery-more {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(20,24,31,.55); color: #fff; font-weight: 700; font-size: 1.15rem;
+    background: rgba(20,24,31,.55); color: #fff; font-weight: 700; font-size: 1.05rem;
   }
   .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
   .hotel-section { margin-bottom: 32px; }
@@ -88,15 +98,6 @@
   }
   .policy-note strong { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 4px; }
   .policy-note p { margin: 0; color: var(--ink); max-width: none; }
-
-  @media (max-width: 760px) {
-    .gallery-grid {
-      display: flex; grid-auto-rows: unset; overflow-x: auto; scroll-snap-type: x mandatory;
-    }
-    .gallery-grid a, .gallery-grid a:first-child {
-      flex: 0 0 88%; grid-column: unset; grid-row: unset; height: 240px; scroll-snap-align: center;
-    }
-  }
 </style>
 </head>
 <body>
@@ -198,17 +199,25 @@ function renderHotelExtra(data) {
 
   var images = data.images || [];
   if (images.length) {
-    var visible = images.slice(0, 5);
-    var extra = images.length - visible.length;
-    html += '<div class="gallery-grid">' +
-      visible.map(function (img, i) {
-        var isLast = i === visible.length - 1;
-        return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
-          '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
-          (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + ' photos</span>' : '') +
-        '</a>';
-      }).join("") +
-    '</div>';
+    var hero = images[0];
+    var thumbs = images.slice(1, 6);
+    var extra = images.length - 1 - thumbs.length;
+
+    html += '<a class="gallery-hero" href="' + escapeHtml(hero.full) + '" target="_blank" rel="noopener">' +
+      '<img src="' + escapeHtml(hero.thumb) + '" alt="' + escapeHtml(hero.label) + '" loading="lazy">' +
+    '</a>';
+
+    if (thumbs.length) {
+      html += '<div class="gallery-thumbs">' +
+        thumbs.map(function (img, i) {
+          var isLast = i === thumbs.length - 1;
+          return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
+            '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
+            (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + '</span>' : '') +
+          '</a>';
+        }).join("") +
+      '</div>';
+    }
   }
 
   var descriptions = data.descriptions || [];
