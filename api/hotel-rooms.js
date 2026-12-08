@@ -57,7 +57,7 @@ module.exports = async function handler(req, res) {
         roomId: r.id,
         name: r.name,
         beds: (r.beds || []).map(function (b) { return b.count + "x " + b.type; }).join(", "),
-        facilities: (r.facilities || []).slice(0, 6).map(function (f) { return f.name; }),
+        facilities: (r.facilities || []).map(function (f) { return f.name; }),
         rates: [],
       };
     });
@@ -66,6 +66,15 @@ module.exports = async function handler(req, res) {
       const roomId = rate.occupancies && rate.occupancies[0] ? rate.occupancies[0].roomId : null;
       const room = roomId && roomsById[roomId];
       if (!room) return;
+
+      // The provider gives a schedule of cancellation-fee windows rather than
+      // a single deadline. The free-cancellation date is the end of whichever
+      // window still charges nothing.
+      var freeCancellationUntil = null;
+      var cancelRules = (rate.cancellationPolicies && rate.cancellationPolicies[0] && rate.cancellationPolicies[0].rules) || [];
+      var freeRule = cancelRules.find(function (rule) { return (rule.value || 0) === 0; });
+      if (freeRule) freeCancellationUntil = freeRule.end;
+
       room.rates.push({
         rateId: rate.id,
         totalRate: rate.totalRate,
@@ -73,6 +82,8 @@ module.exports = async function handler(req, res) {
         refundable: Boolean(rate.refundable),
         payAtHotel: Boolean(rate.payAtHotel),
         cardRequired: Boolean(rate.cardRequired),
+        boardBasis: rate.boardBasis ? rate.boardBasis.type : null,
+        freeCancellationUntil: freeCancellationUntil,
       });
     });
 
