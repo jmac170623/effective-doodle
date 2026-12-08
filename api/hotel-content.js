@@ -94,13 +94,14 @@ module.exports = async function handler(req, res) {
           thumb: thumb.url,
           full: full.url,
           label: CAPTION_LABELS[caption] || "",
+          category: caption.toLowerCase(),
           sortKey: (CAPTION_PRIORITY[caption] || 20) * 1000 + i,
         };
       })
       .filter(Boolean)
       .sort(function (a, b) { return a.sortKey - b.sortKey; })
       .slice(0, 24)
-      .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label }; });
+      .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label, category: img.category }; });
 
     const seenFacilities = {};
     const facilities = (hotel.facilities || [])

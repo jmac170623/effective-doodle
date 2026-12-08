@@ -19,9 +19,20 @@
   .hotel-head-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .room-card {
     background: #fff; border-radius: 18px; box-shadow: var(--shadow);
-    padding: 22px 24px; margin-bottom: 18px;
+    padding: 22px 24px; margin-bottom: 18px; display: flex; gap: 20px;
   }
-  .room-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .room-photo { width: 160px; flex-shrink: 0; border-radius: 14px; overflow: hidden; position: relative; }
+  .room-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .room-photo-caption {
+    position: absolute; left: 8px; bottom: 8px; font-size: .62rem; font-weight: 600;
+    letter-spacing: .02em; color: #fff; background: rgba(20,24,31,.68); padding: 3px 8px; border-radius: 999px;
+  }
+  .room-info { flex: 1; min-width: 0; }
+  .room-info h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  @media (max-width: 600px) {
+    .room-card { flex-direction: column; }
+    .room-photo { width: 100%; height: 170px; }
+  }
   .room-facilities { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 16px; }
   .room-facility {
     font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
@@ -273,54 +284,86 @@ function renderHotelExtra(data) {
     return;
   }
 
+  var ROOM_PHOTO_CATEGORIES = ["guest_rooms", "hotel_rooms"];
+
+  function roomCardHtml(room, photo) {
+    var photoHtml = photo
+      ? '<div class="room-photo"><img src="' + escapeHtml(photo.thumb) + '" alt="" loading="lazy"><span class="room-photo-caption">Representative photo</span></div>'
+      : "";
+    var facilitiesHtml = room.facilities && room.facilities.length
+      ? '<div class="room-facilities">' +
+          room.facilities.map(function (f) { return '<span class="room-facility">' + escapeHtml(f) + '</span>'; }).join("") +
+        '</div>'
+      : "";
+    var ratesHtml = room.rates.map(function (rate) {
+      var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
+        formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
+      return '<div class="rate-row">' +
+        '<div class="rate-tags">' +
+          (rate.refundable ? '<span class="result-tag result-tag-positive">Free cancellation</span>' : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
+          (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
+        '</div>' +
+        '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
+        '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
+      '</div>';
+    }).join("");
+
+    return (
+      '<article class="room-card">' +
+        photoHtml +
+        '<div class="room-info">' +
+          '<h3>' + escapeHtml(room.name) + '</h3>' +
+          (room.beds ? '<p class="muted">' + escapeHtml(room.beds) + '</p>' : '') +
+          facilitiesHtml +
+          ratesHtml +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderRooms(rooms, photoPool) {
+    var html = rooms.map(function (room, i) {
+      var photo = photoPool.length ? photoPool[i % photoPool.length] : null;
+      return roomCardHtml(room, photo);
+    }).join("");
+    document.getElementById("roomsBody").innerHTML = html;
+  }
+
   var contentUrl = API_BASE + "/api/hotel-content?" + new URLSearchParams({ hotelId: hotelId }).toString();
-  fetch(contentUrl)
+  var contentPromise = fetch(contentUrl)
     .then(function (res) { return res.ok ? res.json() : null; })
-    .then(function (data) { if (data) renderHotelExtra(data); })
-    .catch(function () { /* non-critical, fail quietly */ });
+    .catch(function () { return null; });
+  contentPromise.then(function (data) { if (data) renderHotelExtra(data); });
 
-  var url = API_BASE + "/api/hotel-rooms?" + new URLSearchParams({ hotelId: hotelId, token: token }).toString();
-
-  fetch(url)
+  var roomsUrl = API_BASE + "/api/hotel-rooms?" + new URLSearchParams({ hotelId: hotelId, token: token }).toString();
+  var roomsPromise = fetch(roomsUrl)
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
-    .then(function (r) {
-      if (!r.ok) {
-        renderState("Couldn't load rooms", r.body && r.body.error ? r.body.error : "Please go back and try again.");
-        return;
-      }
-      var rooms = r.body.rooms || [];
-      if (!rooms.length) {
-        renderState("No rooms available", "Try different dates, or get in touch and we'll look into it for you.");
-        return;
-      }
-      var html = "";
-      rooms.forEach(function (room) {
-        html += '<article class="room-card"><h3>' + escapeHtml(room.name) + '</h3>';
-        if (room.beds) html += '<p class="muted">' + escapeHtml(room.beds) + '</p>';
-        if (room.facilities && room.facilities.length) {
-          html += '<div class="room-facilities">' +
-            room.facilities.map(function (f) { return '<span class="room-facility">' + escapeHtml(f) + '</span>'; }).join("") +
-            '</div>';
-        }
-        room.rates.forEach(function (rate) {
-          var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
-            formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
-          html += '<div class="rate-row">' +
-            '<div class="rate-tags">' +
-              (rate.refundable ? '<span class="result-tag result-tag-positive">Free cancellation</span>' : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
-              (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
-            '</div>' +
-            '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
-            '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>' +
-          '</div>';
-        });
-        html += '</article>';
-      });
-      document.getElementById("roomsBody").innerHTML = html;
-    })
-    .catch(function () {
+    .catch(function () { return { ok: false, body: null, networkError: true }; });
+
+  Promise.all([contentPromise, roomsPromise]).then(function (results) {
+    var contentData = results[0];
+    var r = results[1];
+
+    if (r.networkError) {
       renderState("Couldn't load rooms", "Please check your connection and try again.");
+      return;
+    }
+    if (!r.ok) {
+      renderState("Couldn't load rooms", r.body && r.body.error ? r.body.error : "Please go back and try again.");
+      return;
+    }
+    var rooms = r.body.rooms || [];
+    if (!rooms.length) {
+      renderState("No rooms available", "Try different dates, or get in touch and we'll look into it for you.");
+      return;
+    }
+
+    var photoPool = ((contentData && contentData.images) || []).filter(function (img) {
+      return ROOM_PHOTO_CATEGORIES.indexOf(img.category) !== -1;
     });
+
+    renderRooms(rooms, photoPool);
+  });
 })();
 </script>
 </body>
