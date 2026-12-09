@@ -120,9 +120,14 @@
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
   }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .amenities-grid[hidden] { display: none; }
+  .amenities-grid + .amenities-grid { margin-top: 8px; }
   .amenity-chip {
     font-size: .8rem; font-weight: 600; color: var(--ink);
     padding: 6px 13px; border-radius: 999px; background: var(--cream-alt); border: 1px solid var(--border);
+  }
+  .amenity-more-toggle {
+    cursor: pointer; color: var(--gold-dark); border-color: var(--gold-dark); background: none;
   }
   .policy-note {
     background: var(--cream-alt); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
@@ -323,16 +328,21 @@ function renderHotelExtra(data) {
   }
 
   var facilityGroups = data.facilities || [];
+  var AMENITY_CHIP_LIMIT = 10;
   if (facilityGroups.length) {
     html += '<div class="hotel-section"><h2>Amenities</h2>' +
       facilityGroups.map(function (group, i) {
+        var visible = group.items.slice(0, AMENITY_CHIP_LIMIT);
+        var rest = group.items.slice(AMENITY_CHIP_LIMIT);
+        var chipHtml = function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; };
+        var bodyHtml = '<div class="amenities-grid">' +
+          visible.map(chipHtml).join("") +
+          (rest.length ? '<button type="button" class="amenity-chip amenity-more-toggle" data-target="amenityMore' + i + '" data-more-count="' + rest.length + '">+' + rest.length + ' more</button>' : "") +
+        '</div>' +
+        (rest.length ? '<div class="amenities-grid" id="amenityMore' + i + '" hidden>' + rest.map(chipHtml).join("") + '</div>' : "");
         return '<div class="policy-note">' +
           '<button type="button" class="policy-toggle" data-target="amenityBody' + i + '">View ' + escapeHtml(group.category) + '</button>' +
-          '<div class="policy-body" id="amenityBody' + i + '" hidden>' +
-            '<div class="amenities-grid">' +
-              group.items.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
-            '</div>' +
-          '</div>' +
+          '<div class="policy-body" id="amenityBody' + i + '" hidden>' + bodyHtml + '</div>' +
         '</div>';
       }).join("") +
     '</div>';
@@ -385,6 +395,16 @@ function renderHotelExtra(data) {
         panel.hidden = !expanded;
         btn.classList.toggle("expanded", expanded);
         btn.textContent = (expanded ? "Hide " : "View ") + btn.textContent.replace(/^(View |Hide )/, "");
+      });
+    });
+
+    document.querySelectorAll(".amenity-more-toggle").forEach(function (btn) {
+      var moreCount = btn.getAttribute("data-more-count");
+      btn.addEventListener("click", function () {
+        var panel = document.getElementById(btn.getAttribute("data-target"));
+        var expanded = panel.hidden;
+        panel.hidden = !expanded;
+        btn.textContent = expanded ? "Show less" : ("+" + moreCount + " more");
       });
     });
   }
