@@ -552,8 +552,16 @@ function renderHotelExtra(data) {
   }
 
   function renderRooms(rooms, photoPool, paymentsEnabled) {
+    // The provider sometimes only has a couple of generic room-category
+    // photos for a whole hotel, not one per room type. Stretching those
+    // across every room (round-robin) ends up showing the same one or two
+    // photos on every room card, falsely implying each room has its own
+    // distinct picture. Only attach photos when there's enough to actually
+    // tell rooms apart; otherwise rely on the hotel's main gallery instead.
+    var hasEnoughPhotosToDifferentiate = photoPool.length >= rooms.length;
     var html = rooms.map(function (room, i) {
-      return roomCardHtml(room, roomPhotos(photoPool, i), i, paymentsEnabled);
+      var photos = hasEnoughPhotosToDifferentiate ? roomPhotos(photoPool, i) : [];
+      return roomCardHtml(room, photos, i, paymentsEnabled);
     }).join("");
     document.getElementById("roomsBody").innerHTML = html;
 
