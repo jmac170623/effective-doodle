@@ -119,12 +119,6 @@
     margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--gold-dark);
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
   }
-  .amenity-group { margin-bottom: 18px; }
-  .amenity-group:last-child { margin-bottom: 0; }
-  .amenity-group-title {
-    font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
-    font-weight: 700; margin-bottom: 8px;
-  }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .amenity-chip {
     font-size: .8rem; font-weight: 600; color: var(--ink);
@@ -331,11 +325,13 @@ function renderHotelExtra(data) {
   var facilityGroups = data.facilities || [];
   if (facilityGroups.length) {
     html += '<div class="hotel-section"><h2>Amenities</h2>' +
-      facilityGroups.map(function (group) {
-        return '<div class="amenity-group">' +
-          '<div class="amenity-group-title">' + escapeHtml(group.category) + '</div>' +
-          '<div class="amenities-grid">' +
-            group.items.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+      facilityGroups.map(function (group, i) {
+        return '<div class="policy-note">' +
+          '<button type="button" class="policy-toggle" data-target="amenityBody' + i + '">View ' + escapeHtml(group.category) + '</button>' +
+          '<div class="policy-body" id="amenityBody' + i + '" hidden>' +
+            '<div class="amenities-grid">' +
+              group.items.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join("") +
