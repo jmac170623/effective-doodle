@@ -44,7 +44,15 @@ module.exports = async function handler(req, res) {
     );
 
     if (!upstream.ok) {
-      res.status(502).json({ error: "This search has expired. Please go back and search again." });
+      const upstreamText = await upstream.text().catch(function () { return ""; });
+      const debugInfo = q.debug ? { debugStatus: upstream.status, debugBody: upstreamText.slice(0, 500) } : {};
+      if (upstream.status === 404 || upstream.status === 410) {
+        res.status(502).json(Object.assign({ error: "This search has expired. Please go back and search again." }, debugInfo));
+      } else if (upstream.status === 429) {
+        res.status(502).json(Object.assign({ error: "We're getting a lot of requests right now. Please try again in a moment." }, debugInfo));
+      } else {
+        res.status(502).json(Object.assign({ error: "We're having trouble reaching the hotel provider right now. Please try again shortly." }, debugInfo));
+      }
       return;
     }
 

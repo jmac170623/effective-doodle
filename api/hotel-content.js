@@ -118,7 +118,18 @@ module.exports = async function handler(req, res) {
 
     const rawPolicies = (hotel.policies || [])
       .filter(function (p) { return p.text && p.text.trim() && p.text.trim() !== "unspecified"; })
-      .map(function (p) { return { type: p.type, text: p.text.trim().replace(/\r\n/g, " ").replace(/\s+/g, " ") }; })
+      .map(function (p) {
+        const text = p.text
+          .replace(/\r\n/g, " ")
+          .replace(/<\/(li|p)>/gi, "\n")
+          .replace(/<[^>]+>/g, "")
+          .replace(/[ \t]+/g, " ")
+          .split("\n")
+          .map(function (line) { return line.trim(); })
+          .filter(Boolean)
+          .join("\n");
+        return { type: p.type, text: text };
+      })
       .sort(function (a, b) { return b.text.length - a.text.length; });
 
     const kept = [];
@@ -136,7 +147,7 @@ module.exports = async function handler(req, res) {
       groupText[p.type].push(p.text);
     });
     const groupedPolicies = groupOrder.map(function (type) {
-      return { type: type, text: groupText[type].join(" ") };
+      return { type: type, text: groupText[type].join("\n") };
     });
 
     // The provider splits a deposit requirement into several raw config
