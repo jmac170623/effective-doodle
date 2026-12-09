@@ -194,14 +194,6 @@
     stays: {
       headline: "Your next stay,<br>planned around you.",
       lead: "Search thousands of stays worldwide, or ask our team to put the trip together for you."
-    },
-    flights: {
-      headline: "Your next flight,<br>planned around you.",
-      lead: "Search hundreds of airlines worldwide, or ask our team to put the trip together for you."
-    },
-    bundle: {
-      headline: "Your next trip,<br>planned around you.",
-      lead: "Bundle your flight and stay into one trip, or ask our team to put it together for you."
     }
   };
 
@@ -237,9 +229,7 @@
   /* ---------- Hero search (demo only, no backend) ---------- */
   var heroSearch = document.getElementById("heroSearch");
   var primaryFieldByTab = {
-    stays: "staysDestination",
-    flights: "flightsTo",
-    bundle: "bundleDestination"
+    stays: "staysDestination"
   };
   // Live search currently only covers this curated set of destinations
   // (real-time destination lookup is blocked on ZentrumHub's end).
