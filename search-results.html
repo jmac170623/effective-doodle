@@ -135,7 +135,18 @@
   .sort-group .toolbar-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
   .filters-toggle-btn { display: none; }
   .load-more-wrap { text-align: center; margin-top: 28px; }
-  .load-more-wrap p { margin-bottom: 12px; }
+  .load-more-sentinel { height: 1px; }
+  .back-to-top {
+    position: fixed; right: 24px; bottom: 24px; z-index: 500;
+    width: 48px; height: 48px; border-radius: 50%; border: none;
+    background: var(--ink); color: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer;
+    box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease, background .15s ease;
+  }
+  .back-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .back-to-top:hover { background: var(--gold-dark); }
+  @media (max-width: 700px) { .back-to-top { right: 16px; bottom: 16px; width: 44px; height: 44px; } }
 
   @media (max-width: 860px) {
     .results-layout { grid-template-columns: 1fr; }
@@ -195,8 +206,27 @@
   </div>
 </footer>
 
+<button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">&#8593;</button>
+
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
+
+(function () {
+  var btn = document.getElementById("backToTop");
+  if (!btn) return;
+  var ticking = false;
+  window.addEventListener("scroll", function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      btn.classList.toggle("visible", window.scrollY > 600);
+      ticking = false;
+    });
+  });
+  btn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
 
 var API_BASE = "https://api.365travel.co";
 
@@ -417,8 +447,8 @@ function renderFiltered() {
   if (loaded < totalAvailable) {
     loadMoreHtml =
       '<div class="load-more-wrap">' +
-        '<p class="muted">' + loaded.toLocaleString() + ' of ' + totalAvailable.toLocaleString() + ' available stays loaded for this search &mdash; load more to see additional options' + (hasActiveFilters() ? " and more matches" : "") + '</p>' +
-        '<button type="button" class="btn btn-outline" id="loadMoreBtn">Load more stays</button>' +
+        '<p class="muted" id="loadMoreStatus">' + loaded.toLocaleString() + ' of ' + totalAvailable.toLocaleString() + ' available stays loaded &mdash; keep scrolling to load more' + (hasActiveFilters() ? " matches" : "") + '</p>' +
+        '<div class="load-more-sentinel" id="loadMoreSentinel" aria-hidden="true"></div>' +
       '</div>';
   }
 
@@ -465,12 +495,32 @@ function wireFilters() {
   if (toggleBtn) toggleBtn.addEventListener("click", function () { filterState.sidebarOpen = true; renderFiltered(); });
   var closeBtn = document.getElementById("filtersClose");
   if (closeBtn) closeBtn.addEventListener("click", function () { filterState.sidebarOpen = false; renderFiltered(); });
-  var loadMoreBtn = document.getElementById("loadMoreBtn");
-  if (loadMoreBtn) loadMoreBtn.addEventListener("click", function () {
-    loadMoreBtn.textContent = "Loading…";
-    loadMoreBtn.disabled = true;
-    loadNextPage();
-  });
+  setupLoadMoreObserver();
+}
+
+var loadMoreObserver = null;
+var isLoadingMore = false;
+
+// renderFiltered() rebuilds #resultsBody from scratch every time (filters
+// change, sort changes, a new page loads), so the sentinel element is a new
+// DOM node each time too - the observer has to be torn down and reattached
+// to it on every render rather than set up once.
+function setupLoadMoreObserver() {
+  if (loadMoreObserver) { loadMoreObserver.disconnect(); loadMoreObserver = null; }
+  var sentinel = document.getElementById("loadMoreSentinel");
+  if (!sentinel) return;
+  loadMoreObserver = new IntersectionObserver(function (entries) {
+    if (entries[0].isIntersecting) triggerLoadMore();
+  }, { rootMargin: "400px 0px" });
+  loadMoreObserver.observe(sentinel);
+}
+
+function triggerLoadMore() {
+  if (isLoadingMore) return;
+  isLoadingMore = true;
+  var status = document.getElementById("loadMoreStatus");
+  if (status) status.textContent = "Loading more stays…";
+  loadNextPage();
 }
 
 var PAGE_SIZE = 24;
@@ -492,7 +542,7 @@ function renderResults(data) {
 function loadNextPage() {
   var p = window.__searchParams;
   var data = window.__searchData;
-  if (!p || !data) return;
+  if (!p || !data) { isLoadingMore = false; return; }
   var nextOffset = data.results.length;
   var url = API_BASE + "/api/hotel-search?" + new URLSearchParams({
     destination: p.destination, checkIn: p.checkIn, checkOut: p.checkOut, occupancies: p.occupancies,
@@ -502,11 +552,13 @@ function loadNextPage() {
   fetch(url)
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
     .then(function (r) {
+      isLoadingMore = false;
       if (!r.ok) return;
       data.results = data.results.concat(r.body.results || []);
       data.total = r.body.total;
       renderFiltered();
-    });
+    })
+    .catch(function () { isLoadingMore = false; });
 }
 
 document.getElementById("resultsBody").addEventListener("click", function (e) {
