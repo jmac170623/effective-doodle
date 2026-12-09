@@ -290,7 +290,7 @@ function renderHotelExtra(data) {
     var thumbs = images.slice(1, 6);
     var extra = images.length - 1 - thumbs.length;
 
-    html += '<a class="gallery-hero" href="' + escapeHtml(hero.full) + '" target="_blank" rel="noopener">' +
+    html += '<a class="gallery-hero" href="' + escapeHtml(hero.full) + '" data-gallery-index="0">' +
       '<img src="' + escapeHtml(hero.thumb) + '" alt="' + escapeHtml(hero.label) + '" loading="lazy">' +
     '</a>';
 
@@ -298,7 +298,7 @@ function renderHotelExtra(data) {
       html += '<div class="gallery-thumbs">' +
         thumbs.map(function (img, i) {
           var isLast = i === thumbs.length - 1;
-          return '<a href="' + escapeHtml(img.full) + '" target="_blank" rel="noopener">' +
+          return '<a href="' + escapeHtml(img.full) + '" data-gallery-index="' + (i + 1) + '">' +
             '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
             (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + '</span>' : '') +
           '</a>';
@@ -355,6 +355,16 @@ function renderHotelExtra(data) {
 
   if (html) {
     document.getElementById("hotelExtra").innerHTML = html;
+
+    if (images.length) {
+      var lightboxGalleryPhotos = images.map(function (img) { return { full: img.full, label: img.label || "" }; });
+      document.querySelectorAll("[data-gallery-index]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          openLightbox(lightboxGalleryPhotos, parseInt(a.getAttribute("data-gallery-index"), 10));
+        });
+      });
+    }
 
     var aboutText = document.getElementById("aboutText");
     var aboutToggle = document.getElementById("aboutToggle");
