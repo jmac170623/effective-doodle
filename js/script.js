@@ -3,7 +3,7 @@
 
   /* The site itself is static (GitHub Pages); live data comes from our Vercel backend,
      which is the only place the ZentrumHub API key lives. */
-  var API_BASE = "https://effective-doodle-git-claude-code-cf076c-trade-website-generator.vercel.app";
+  var API_BASE = "https://api.365travel.co";
 
   document.getElementById("year").textContent = new Date().getFullYear();
 
