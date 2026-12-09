@@ -119,13 +119,17 @@
     margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--gold-dark);
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
   }
+  .amenity-group { margin-bottom: 18px; }
+  .amenity-group:last-child { margin-bottom: 0; }
+  .amenity-group-title {
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+    font-weight: 700; margin-bottom: 8px;
+  }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .amenity-chip {
     font-size: .8rem; font-weight: 600; color: var(--ink);
     padding: 6px 13px; border-radius: 999px; background: var(--cream-alt); border: 1px solid var(--border);
   }
-  .amenity-chip.amenity-hidden { display: none; }
-  .amenity-chip.amenity-toggle { background: #fff; border-color: var(--gold-dark); color: var(--gold-dark); cursor: pointer; }
   .policy-note {
     background: var(--cream-alt); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
   }
@@ -279,7 +283,6 @@ document.addEventListener("keydown", function (e) {
 });
 
 var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
-var AMENITY_LIMIT = 12;
 
 function renderHotelExtra(data) {
   var html = "";
@@ -325,15 +328,18 @@ function renderHotelExtra(data) {
     '</div>';
   }
 
-  var facilities = data.facilities || [];
-  if (facilities.length) {
-    var shownFacilities = facilities.slice(0, AMENITY_LIMIT);
-    var hiddenFacilities = facilities.slice(AMENITY_LIMIT);
-    html += '<div class="hotel-section"><h2>Amenities</h2><div class="amenities-grid">' +
-      shownFacilities.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
-      hiddenFacilities.map(function (f) { return '<span class="amenity-chip amenity-hidden">' + escapeHtml(f) + '</span>'; }).join("") +
-      (hiddenFacilities.length ? '<button type="button" class="amenity-chip amenity-toggle" id="amenityToggle">+' + hiddenFacilities.length + ' more</button>' : '') +
-    '</div></div>';
+  var facilityGroups = data.facilities || [];
+  if (facilityGroups.length) {
+    html += '<div class="hotel-section"><h2>Amenities</h2>' +
+      facilityGroups.map(function (group) {
+        return '<div class="amenity-group">' +
+          '<div class="amenity-group-title">' + escapeHtml(group.category) + '</div>' +
+          '<div class="amenities-grid">' +
+            group.items.map(function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; }).join("") +
+          '</div>' +
+        '</div>';
+      }).join("") +
+    '</div>';
   }
 
   var policies = data.policies || [];
@@ -373,14 +379,6 @@ function renderHotelExtra(data) {
       aboutToggle.addEventListener("click", function () {
         var expanded = aboutText.classList.toggle("expanded");
         aboutToggle.textContent = expanded ? "Show less" : "Read more";
-      });
-    }
-
-    var amenityToggle = document.getElementById("amenityToggle");
-    if (amenityToggle) {
-      amenityToggle.addEventListener("click", function () {
-        document.querySelectorAll(".amenity-hidden").forEach(function (el) { el.classList.remove("amenity-hidden"); });
-        amenityToggle.remove();
       });
     }
 
