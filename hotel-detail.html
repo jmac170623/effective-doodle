@@ -263,7 +263,11 @@ function renderHotelExtra(data) {
     html += '<div class="hotel-section"><h2>Good to know</h2>' +
       policies.map(function (p) {
         var label = POLICY_LABELS[p.type] || p.type;
-        return '<div class="policy-note"><strong>' + escapeHtml(label) + '</strong><p>' + escapeHtml(p.text) + '</p></div>';
+        var lines = p.text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        var bodyHtml = lines.length > 1
+          ? '<ul class="about-list">' + lines.map(function (l) { return '<li>' + escapeHtml(l) + '</li>'; }).join("") + '</ul>'
+          : '<p>' + escapeHtml(lines[0] || "") + '</p>';
+        return '<div class="policy-note"><strong>' + escapeHtml(label) + '</strong>' + bodyHtml + '</div>';
       }).join("") +
     '</div>';
   }
