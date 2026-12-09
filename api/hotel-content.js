@@ -103,6 +103,11 @@ module.exports = async function handler(req, res) {
       .slice(0, 24)
       .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label, category: img.category }; });
 
+    if (q.debugFacilities) {
+      res.status(200).json({ rawFacilities: (hotel.facilities || []).slice(0, 80) });
+      return;
+    }
+
     const seenFacilities = {};
     const facilities = (hotel.facilities || [])
       .map(function (f) { return cleanFacilityName(f.name); })
