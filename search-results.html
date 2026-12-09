@@ -74,6 +74,7 @@
   .filters-sidebar {
     background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
     border-top: 3px solid var(--gold-dark); padding: 22px; position: sticky; top: 20px;
+    max-height: calc(100vh - 40px); overflow-y: auto;
   }
   .filters-sidebar-head { display: none; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .filters-sidebar-head strong { font-family: var(--font-head); font-size: 1rem; }
@@ -245,12 +246,43 @@ function currentCurrency() {
   return CURRENCY_RATES[stored] || CURRENCY_RATES.GBP;
 }
 
-function computeFacets(results) {
+// Applies every active filter except the ones named in `skip`, so each facet
+// group's counts answer "how many results would I get if I also picked this
+// option" rather than just describing the currently loaded batch. This is
+// the standard Booking.com/Expedia-style faceted search pattern, and it's
+// what makes the sidebar numbers reconcile with the top result count instead
+// of looking like three unrelated totals.
+function applyFilters(all, currency, skip) {
+  var list = all;
+  if (!skip.stars) {
+    var activeStars = Object.keys(filterState.stars).filter(function (k) { return filterState.stars[k]; }).map(Number);
+    if (activeStars.length) list = list.filter(function (h) { return activeStars.indexOf(Math.round(h.starRating || 0)) !== -1; });
+  }
+  if (!skip.types) {
+    var activeTypes = Object.keys(filterState.propertyTypes).filter(function (k) { return filterState.propertyTypes[k]; });
+    if (activeTypes.length) list = list.filter(function (h) { return activeTypes.indexOf(h.propertyType || "Other") !== -1; });
+  }
+  if (filterState.breakfastOnly) list = list.filter(function (h) { return h.freeBreakfast; });
+  if (filterState.refundableOnly) list = list.filter(function (h) { return h.refundable; });
+  if (filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice))) {
+    var minUsd = Number(filterState.minPrice) / currency.rate;
+    list = list.filter(function (h) { return h.totalRate >= minUsd; });
+  }
+  if (filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice))) {
+    var maxUsd = Number(filterState.maxPrice) / currency.rate;
+    list = list.filter(function (h) { return h.totalRate <= maxUsd; });
+  }
+  return list;
+}
+
+function computeFacets(all, currency) {
   var typeCounts = {};
-  var starCounts = {};
-  results.forEach(function (h) {
+  applyFilters(all, currency, { types: true }).forEach(function (h) {
     var t = h.propertyType || "Other";
     typeCounts[t] = (typeCounts[t] || 0) + 1;
+  });
+  var starCounts = {};
+  applyFilters(all, currency, { stars: true }).forEach(function (h) {
     var s = h.starRating ? Math.round(h.starRating) : null;
     if (s) starCounts[s] = (starCounts[s] || 0) + 1;
   });
@@ -293,11 +325,20 @@ function sidebarHtml(facets) {
   );
 }
 
+function hasActiveFilters() {
+  return Object.keys(filterState.stars).some(function (k) { return filterState.stars[k]; }) ||
+    Object.keys(filterState.propertyTypes).some(function (k) { return filterState.propertyTypes[k]; }) ||
+    filterState.breakfastOnly || filterState.refundableOnly ||
+    filterState.minPrice !== "" || filterState.maxPrice !== "";
+}
+
 function toolbarTopHtml(count) {
+  var label = count === 1 ? " stay" : " stays";
+  if (hasActiveFilters()) label += " match your filters";
   return (
     '<div class="results-toolbar-top">' +
       '<button type="button" class="btn btn-outline filters-toggle-btn" id="filtersToggle">Filters</button>' +
-      '<span class="toolbar-count">' + count + (count === 1 ? " stay" : " stays") + '</span>' +
+      '<span class="toolbar-count">' + count + label + '</span>' +
       '<div class="sort-group">' +
         '<span class="toolbar-label">Sort</span>' +
         '<select class="sort-select" id="sortSelect">' +
@@ -351,28 +392,9 @@ function renderFiltered() {
   var data = window.__searchData;
   if (!data) return;
   var all = data.results || [];
-  var facets = computeFacets(all);
   var currency = currentCurrency();
-  var list = all.slice();
-
-  var activeStars = Object.keys(filterState.stars).filter(function (k) { return filterState.stars[k]; }).map(Number);
-  if (activeStars.length) {
-    list = list.filter(function (h) { return activeStars.indexOf(Math.round(h.starRating || 0)) !== -1; });
-  }
-  var activeTypes = Object.keys(filterState.propertyTypes).filter(function (k) { return filterState.propertyTypes[k]; });
-  if (activeTypes.length) {
-    list = list.filter(function (h) { return activeTypes.indexOf(h.propertyType || "Other") !== -1; });
-  }
-  if (filterState.breakfastOnly) list = list.filter(function (h) { return h.freeBreakfast; });
-  if (filterState.refundableOnly) list = list.filter(function (h) { return h.refundable; });
-  if (filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice))) {
-    var minUsd = Number(filterState.minPrice) / currency.rate;
-    list = list.filter(function (h) { return h.totalRate >= minUsd; });
-  }
-  if (filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice))) {
-    var maxUsd = Number(filterState.maxPrice) / currency.rate;
-    list = list.filter(function (h) { return h.totalRate <= maxUsd; });
-  }
+  var facets = computeFacets(all, currency);
+  var list = applyFilters(all, currency, {});
 
   if (filterState.sort === "price-desc") {
     list.sort(function (a, b) { return b.totalRate - a.totalRate; });
@@ -395,7 +417,7 @@ function renderFiltered() {
   if (loaded < totalAvailable) {
     loadMoreHtml =
       '<div class="load-more-wrap">' +
-        '<p class="muted">Showing ' + loaded + ' of ' + totalAvailable.toLocaleString() + ' stays</p>' +
+        '<p class="muted">' + loaded.toLocaleString() + ' of ' + totalAvailable.toLocaleString() + ' available stays loaded for this search &mdash; load more to see additional options' + (hasActiveFilters() ? " and more matches" : "") + '</p>' +
         '<button type="button" class="btn btn-outline" id="loadMoreBtn">Load more stays</button>' +
       '</div>';
   }
