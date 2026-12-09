@@ -114,7 +114,10 @@ module.exports = async function handler(req, res) {
 
     const descriptions = (hotel.descriptions || [])
       .filter(function (d) { return d.text && d.text.trim(); })
-      .map(function (d) { return { type: d.type, text: d.text.trim() }; });
+      .map(function (d) {
+        const text = d.text.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+        return { type: d.type, text: text };
+      });
 
     const rawPolicies = (hotel.policies || [])
       .filter(function (p) { return p.text && p.text.trim() && p.text.trim() !== "unspecified"; })
@@ -150,16 +153,25 @@ module.exports = async function handler(req, res) {
       return { type: type, text: groupText[type].join("\n") };
     });
 
-    // The provider splits a deposit requirement into several raw config
-    // fields (Deposit-Price, Deposit-PriceUnit, ...) instead of one sentence.
-    // Shown as-is these read like leaked internal field names, so collapse
-    // them into a single human sentence.
+    // The provider splits some requirements into several raw config fields
+    // (Deposit-Price, Deposit-PriceUnit, Shuttle-Inclusion, Cot-PriceUnit...)
+    // instead of one sentence. Shown as-is these read like leaked internal
+    // field names/values, so collapse the deposit family into a human
+    // sentence, and drop any other raw hyphenated-key field we don't have a
+    // combiner for rather than show the raw key/value.
+    function looksLikeRawField(type, text) {
+      if (!/^[a-z]+-[a-z]+$/i.test(type)) return false;
+      if (/[.!?]\s*$/.test(text) && text.length > 20) return false;
+      return true;
+    }
     const depositFields = {};
     const policies = [];
     groupedPolicies.forEach(function (p) {
       var match = /^deposit-(.+)$/i.exec(p.type);
       if (match) {
         depositFields[match[1].toLowerCase()] = p.text;
+      } else if (looksLikeRawField(p.type, p.text)) {
+        return;
       } else {
         policies.push(p);
       }
