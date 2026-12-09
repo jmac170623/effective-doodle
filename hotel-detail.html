@@ -80,6 +80,14 @@
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px;
     background: linear-gradient(transparent, var(--cream));
   }
+  .about-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .about-list li {
+    position: relative; padding-left: 20px; color: var(--muted); line-height: 1.55; max-width: 72ch;
+  }
+  .about-list li::before {
+    content: ""; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--gold-dark);
+  }
   .section-toggle {
     margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--gold-dark);
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
@@ -217,10 +225,18 @@ function renderHotelExtra(data) {
 
   var descriptions = data.descriptions || [];
   if (descriptions.length) {
+    var sentences = [];
+    descriptions.forEach(function (d) {
+      var cleaned = d.text.replace(/\.\s*,\s*/g, ". ").replace(/\s+/g, " ").trim();
+      cleaned.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).forEach(function (s) {
+        s = s.trim();
+        if (s) sentences.push(s);
+      });
+    });
     html += '<div class="hotel-section"><h2>About this hotel</h2>' +
-      '<div class="about-text" id="aboutText">' +
-        descriptions.map(function (d) { return '<p>' + escapeHtml(d.text) + '</p>'; }).join("") +
-      '</div>' +
+      '<ul class="about-text about-list" id="aboutText">' +
+        sentences.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join("") +
+      '</ul>' +
       '<button type="button" class="section-toggle" id="aboutToggle" style="display:none;">Read more</button>' +
     '</div>';
   }
