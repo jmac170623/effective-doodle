@@ -457,6 +457,9 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .crypto-badge-card { grid-column: span 2; background: var(--ink); color: #fff; border-color: var(--ink); }
 .crypto-badge-card .crypto-symbol { background: rgba(255,255,255,.12); color: var(--gold-light); }
 .crypto-badge-card:hover { border-color: var(--gold); }
+.crypto-badge-soon { opacity: .6; border-style: dashed; }
+.crypto-badge-soon em { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.crypto-badge-soon:hover { transform: none; box-shadow: none; border-color: var(--border); }
 
 /* ---------- Destinations ---------- */
 .destinations-grid {
