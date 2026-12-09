@@ -26,6 +26,39 @@ const CAPTION_LABELS = {
   kitchen: "Kitchen", meal: "Dining", people: "On-site",
 };
 
+// The provider gives each facility a numeric groupId with no name attached.
+// This mapping was built by sampling facilities across dozens of real hotels
+// and clustering by which names actually share a groupId (e.g. groupId 16 is
+// consistently Wi-Fi/internet-related, groupId 13 is consistently pool-
+// related), not guessed from the facility name alone. Unmapped groupIds (the
+// provider's set isn't fully enumerable) fall back to "General" so nothing
+// is ever dropped.
+const FACILITY_GROUP_CATEGORY = {
+  "0": "General", "1": "Parking & Transport", "3": "Family & Accessibility",
+  "4": "Activities & Entertainment", "5": "Food & Drink", "6": "Internet & Business",
+  "7": "Services", "8": "Food & Drink", "9": "Pool, Spa & Wellness", "10": "General",
+  "11": "General", "12": "Services", "13": "Pool, Spa & Wellness", "14": "Food & Drink",
+  "15": "General", "16": "Internet & Business", "17": "Pool, Spa & Wellness",
+  "18": "Parking & Transport", "21": "Activities & Entertainment", "24": "Services",
+  "28": "Activities & Entertainment", "30": "Health & Safety", "31": "Pool, Spa & Wellness",
+  "32": "Services", "34": "Family & Accessibility", "36": "Activities & Entertainment",
+  "38": "General", "41": "Activities & Entertainment", "43": "Activities & Entertainment",
+  "44": "Food & Drink", "48": "Services", "49": "Services", "50": "Activities & Entertainment",
+  "54": "Activities & Entertainment", "56": "Activities & Entertainment", "59": "General",
+  "62": "General", "63": "Services", "67": "Activities & Entertainment",
+  "69": "Activities & Entertainment", "74": "Parking & Transport",
+  "76": "Activities & Entertainment", "78": "Food & Drink", "80": "Services",
+};
+const CATEGORY_ORDER = [
+  "General", "Internet & Business", "Food & Drink", "Pool, Spa & Wellness",
+  "Parking & Transport", "Services", "Family & Accessibility",
+  "Activities & Entertainment", "Health & Safety", "Languages Spoken",
+];
+const LANGUAGE_NAMES = [
+  "English", "French", "Spanish", "Italian", "Portuguese", "Polish", "German",
+  "Russian", "Arabic", "Chinese", "Japanese", "Korean", "Dutch", "Multi-language staff",
+];
+
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
   res.setHeader("Vary", "Origin");
@@ -104,13 +137,22 @@ module.exports = async function handler(req, res) {
       .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label, category: img.category }; });
 
     const seenFacilities = {};
-    const facilities = (hotel.facilities || [])
-      .map(function (f) { return cleanFacilityName(f.name); })
-      .filter(function (name) {
-        if (!name || seenFacilities[name]) return false;
-        seenFacilities[name] = true;
-        return true;
-      });
+    const categoryOrder = [];
+    const categoryItems = {};
+    (hotel.facilities || []).forEach(function (f) {
+      var name = cleanFacilityName(f.name);
+      if (!name || seenFacilities[name]) return;
+      seenFacilities[name] = true;
+      var category = LANGUAGE_NAMES.indexOf(name) !== -1
+        ? "Languages Spoken"
+        : (FACILITY_GROUP_CATEGORY[String(f.groupId)] || "General");
+      if (!categoryItems[category]) { categoryItems[category] = []; categoryOrder.push(category); }
+      categoryItems[category].push(name);
+    });
+    const facilities = CATEGORY_ORDER
+      .filter(function (c) { return categoryItems[c]; })
+      .concat(categoryOrder.filter(function (c) { return CATEGORY_ORDER.indexOf(c) === -1; }))
+      .map(function (category) { return { category: category, items: categoryItems[category] }; });
 
     const descriptions = (hotel.descriptions || [])
       .filter(function (d) { return d.text && d.text.trim(); })
