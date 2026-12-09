@@ -14,9 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=20261204a">
 <style>
-  .hotel-head { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 32px; flex-wrap: wrap; }
-  .hotel-head-photo { width: 180px; height: 140px; border-radius: 16px; overflow: hidden; flex-shrink: 0; background: linear-gradient(135deg, #2c3e50, #4c6a7a); }
-  .hotel-head-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hotel-head { margin-bottom: 28px; }
   .room-card {
     background: #fff; border-radius: 18px; box-shadow: var(--shadow);
     padding: 22px 24px; margin-bottom: 18px; display: flex; gap: 20px;
@@ -120,12 +118,9 @@
   <section class="section">
     <div class="container">
       <div class="hotel-head">
-        <div class="hotel-head-photo" id="hotelPhoto"></div>
-        <div>
-          <span class="eyebrow">Rooms &amp; Rates</span>
-          <h1 id="hotelName">Loading…</h1>
-          <p class="muted" id="hotelSubtitle"></p>
-        </div>
+        <span class="eyebrow">Rooms &amp; Rates</span>
+        <h1 id="hotelName">Loading…</h1>
+        <p class="muted" id="hotelSubtitle"></p>
       </div>
 
       <div id="hotelExtra"></div>
@@ -279,7 +274,6 @@ function renderHotelExtra(data) {
   var hotelId = params.get("hotelId");
   var token = params.get("token");
   var name = params.get("name") || "This hotel";
-  var heroImage = params.get("heroImage") || "";
   var destination = params.get("destination") || "";
   var checkIn = params.get("checkIn") || "";
   var checkOut = params.get("checkOut") || "";
@@ -292,9 +286,6 @@ function renderHotelExtra(data) {
   document.getElementById("hotelName").textContent = name;
   document.getElementById("hotelSubtitle").textContent =
     destination + (checkIn ? " · " + formatDate(checkIn) + " – " + formatDate(checkOut) : "") + (guestsLabel ? " · " + guestsLabel : "");
-  if (heroImage) {
-    document.getElementById("hotelPhoto").innerHTML = '<img src="' + escapeHtml(heroImage) + '" alt="">';
-  }
 
   if (!hotelId || !token) {
     renderState("This search has expired", "Please go back to search results and try again.");

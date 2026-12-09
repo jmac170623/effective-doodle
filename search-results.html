@@ -21,6 +21,7 @@
   .result-card {
     display: flex; align-items: stretch; background: #fff; border-radius: 18px;
     box-shadow: var(--shadow); overflow: hidden; transition: box-shadow .2s ease, transform .2s ease;
+    cursor: pointer;
   }
   .result-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
   .result-photo {
@@ -234,7 +235,7 @@ function renderState(title, message, destination) {
 }
 
 var filterState = {
-  sort: "price-asc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
+  sort: "rating-desc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
   minPrice: "", maxPrice: "", sidebarOpen: false
 };
 
@@ -320,8 +321,9 @@ function cardHtml(h, data) {
     hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
     destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
   });
+  var detailHref = "hotel-detail.html?" + detailParams.toString();
   return (
-    '<article class="result-card">' +
+    '<article class="result-card" data-href="' + escapeHtml(detailHref) + '">' +
       '<div class="result-photo">' + photo + ratingBadge + '</div>' +
       '<div class="result-info">' +
         (h.propertyType ? '<span class="result-type-tag">' + escapeHtml(h.propertyType) + '</span>' : '') +
@@ -339,7 +341,7 @@ function cardHtml(h, data) {
           '<span class="price-label">From</span>' +
           '<span class="price-line"><span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
         '</span>' +
-        '<a class="btn btn-primary" href="hotel-detail.html?' + detailParams.toString() + '">View Rooms</a>' +
+        '<a class="btn btn-primary" href="' + escapeHtml(detailHref) + '">View Rooms</a>' +
       '</div>' +
     '</article>'
   );
@@ -375,7 +377,7 @@ function renderFiltered() {
   if (filterState.sort === "price-desc") {
     list.sort(function (a, b) { return b.totalRate - a.totalRate; });
   } else if (filterState.sort === "rating-desc") {
-    list.sort(function (a, b) { return (b.starRating || 0) - (a.starRating || 0); });
+    list.sort(function (a, b) { return (b.starRating || 0) - (a.starRating || 0) || a.totalRate - b.totalRate; });
   } else {
     list.sort(function (a, b) { return a.totalRate - b.totalRate; });
   }
@@ -484,6 +486,12 @@ function loadNextPage() {
       renderFiltered();
     });
 }
+
+document.getElementById("resultsBody").addEventListener("click", function (e) {
+  if (e.target.closest("a, button")) return;
+  var card = e.target.closest(".result-card");
+  if (card && card.dataset.href) window.location.href = card.dataset.href;
+});
 
 (function () {
   var params = new URLSearchParams(window.location.search);
