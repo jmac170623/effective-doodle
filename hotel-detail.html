@@ -283,6 +283,46 @@ document.addEventListener("keydown", function (e) {
 
 var POLICY_LABELS = { MetaPolicy: "Policy", Meals: "Meals", "Extra info": "Good to know" };
 
+// Ranked by how often guests cite them as a deciding factor, per 2025
+// industry surveys (Expedia Traveler Value Index, J.D. Power North America
+// Hotel Guest Satisfaction Index, Datassential/Questex, Booking.com).
+// Lower index = shown earlier within its amenity category.
+var AMENITY_DEMAND_PRIORITY = [
+  "wifi", "wi-fi", "wireless internet", "internet access",
+  "air conditioning",
+  "smart tv", "flat-screen tv", "television", "cable tv", "streaming",
+  "parking",
+  "non-smoking rooms", "smoke-free",
+  "family room", "family/kid", "family friendly",
+  "24-hour reception", "24-hour front desk",
+  "elevator", "lift",
+  "swimming pool", "pool",
+  "fitness", "gym",
+  "restaurant",
+  "breakfast",
+  "bar",
+  "room service",
+  "spa", "wellness",
+  "airport shuttle", "shuttle",
+  "accessibility",
+  "pet",
+  "laundry",
+  "safe", "security"
+];
+function amenityDemandRank(name) {
+  var lower = String(name || "").toLowerCase();
+  for (var i = 0; i < AMENITY_DEMAND_PRIORITY.length; i++) {
+    if (lower.indexOf(AMENITY_DEMAND_PRIORITY[i]) !== -1) return i;
+  }
+  return AMENITY_DEMAND_PRIORITY.length;
+}
+function sortByAmenityDemand(items) {
+  return items
+    .map(function (item, index) { return { item: item, index: index, rank: amenityDemandRank(item) }; })
+    .sort(function (a, b) { return a.rank - b.rank || a.index - b.index; })
+    .map(function (entry) { return entry.item; });
+}
+
 function renderHotelExtra(data) {
   var html = "";
 
@@ -332,8 +372,9 @@ function renderHotelExtra(data) {
   if (facilityGroups.length) {
     html += '<div class="hotel-section"><h2>Amenities</h2>' +
       facilityGroups.map(function (group, i) {
-        var visible = group.items.slice(0, AMENITY_CHIP_LIMIT);
-        var rest = group.items.slice(AMENITY_CHIP_LIMIT);
+        var sortedItems = sortByAmenityDemand(group.items);
+        var visible = sortedItems.slice(0, AMENITY_CHIP_LIMIT);
+        var rest = sortedItems.slice(AMENITY_CHIP_LIMIT);
         var chipHtml = function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; };
         var bodyHtml = '<div class="amenities-grid">' +
           visible.map(chipHtml).join("") +
