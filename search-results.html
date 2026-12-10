@@ -70,27 +70,31 @@
 
   .no-match-state { padding: 40px 0; text-align: center; }
 
-  .results-layout { display: grid; grid-template-columns: 260px 1fr; gap: 30px; align-items: start; }
+  .results-layout { display: grid; grid-template-columns: 272px 1fr; gap: 30px; align-items: start; }
   .filters-sidebar {
     background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
-    border-top: 3px solid var(--gold-dark); padding: 22px; position: sticky; top: 20px;
-    max-height: calc(100vh - 40px); overflow-y: auto;
+    border-top: 3px solid var(--gold-dark); padding: 26px; position: sticky; top: 20px;
+    max-height: calc(100vh - 40px); overflow-y: auto; box-shadow: var(--shadow);
   }
   .filters-sidebar-head { display: none; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .filters-sidebar-head strong { font-family: var(--font-head); font-size: 1rem; }
   .filters-title {
-    display: none; font-family: var(--font-head); font-weight: 800; font-size: .95rem;
-    letter-spacing: .02em; color: var(--ink); margin: 0 0 18px; padding-bottom: 14px;
+    display: none; font-family: var(--font-head); font-weight: 800; font-size: 1rem;
+    letter-spacing: .02em; color: var(--ink); margin: 0 0 20px; padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
   }
   .filters-close { background: none; border: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px; }
-  .filter-group + .filter-group { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
-  .filter-group h3 { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gold-dark); font-weight: 700; margin-bottom: 12px; }
+  .filter-group + .filter-group { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .filter-group h3 {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold-dark);
+    font-weight: 700; margin-bottom: 14px;
+  }
   .filter-checkbox {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: .88rem; color: var(--ink); padding: 6px 0; cursor: pointer; transition: color .15s ease;
+    font-size: .88rem; color: var(--ink); padding: 7px 8px; margin: 0 -8px; border-radius: 10px;
+    cursor: pointer; transition: color .15s ease, background .15s ease;
   }
-  .filter-checkbox:hover { color: var(--gold-dark); }
+  .filter-checkbox:hover { color: var(--gold-dark); background: var(--cream-alt); }
   .filter-checkbox-label { display: flex; align-items: center; }
   .filter-checkbox input { accent-color: var(--gold-dark); width: 16px; height: 16px; cursor: pointer; margin-right: 9px; }
   .filter-stars { color: var(--gold); letter-spacing: 1px; margin-right: 2px; }
@@ -98,22 +102,43 @@
     color: var(--muted); font-size: .72rem; font-weight: 600; background: var(--cream-alt);
     padding: 2px 7px; border-radius: 999px;
   }
-  .price-inputs { display: flex; align-items: center; gap: 8px; }
-  .price-input-wrap { position: relative; flex: 1; min-width: 0; }
-  .price-input-wrap .price-currency {
-    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-    color: var(--muted); font-size: .85rem; pointer-events: none;
+  .filter-checkbox:hover .filter-count { background: #fff; }
+
+  .price-readout {
+    font-family: var(--font-head); font-weight: 700; font-size: 1rem; color: var(--ink); margin-bottom: 14px;
   }
-  .price-inputs input {
-    width: 100%; min-width: 0; padding: 8px 10px 8px 22px; border: 1px solid var(--border);
-    border-radius: var(--radius-sm); font-family: var(--font-body); font-size: .88rem; color: var(--ink);
-    background: #fff; transition: border-color .15s ease;
+  .price-histogram {
+    display: flex; align-items: flex-end; gap: 2px; height: 44px; margin-bottom: 8px;
   }
-  .price-inputs input:focus { border-color: var(--gold-dark); outline: none; }
-  .price-sep { color: var(--muted); font-size: .85rem; }
+  .price-histogram-bar {
+    flex: 1; min-width: 0; background: var(--cream-alt); border-radius: 2px 2px 0 0;
+  }
+  .price-slider { position: relative; height: 28px; margin-top: 2px; }
+  .price-slider-track {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    height: 4px; border-radius: 999px; background: var(--border);
+  }
+  .price-slider-range {
+    position: absolute; top: 0; height: 100%; background: var(--gold-dark); border-radius: 999px;
+  }
+  .price-range {
+    position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; margin: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .price-range::-webkit-slider-runnable-track { background: none; height: 28px; }
+  .price-range::-moz-range-track { background: none; height: 28px; }
+  .price-range::-webkit-slider-thumb {
+    -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--gold-dark); box-shadow: var(--shadow); cursor: pointer;
+    margin-top: 5px;
+  }
+  .price-range::-moz-range-thumb {
+    pointer-events: auto; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--gold-dark); box-shadow: var(--shadow); cursor: pointer;
+  }
   .filters-clear {
     width: 100%; font-size: .8rem; font-weight: 600; color: var(--gold-dark); background: #fff;
-    border: 1px solid var(--gold-dark); border-radius: 999px; padding: 9px 0;
+    border: 1px solid var(--gold-dark); border-radius: 999px; padding: 10px 0;
     cursor: pointer; transition: background .15s ease, color .15s ease;
   }
   .filters-clear:hover { background: var(--gold-dark); color: #fff; }
@@ -293,15 +318,44 @@ function applyFilters(all, currency, skip) {
   }
   if (filterState.breakfastOnly) list = list.filter(function (h) { return h.freeBreakfast; });
   if (filterState.refundableOnly) list = list.filter(function (h) { return h.refundable; });
-  if (filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice))) {
-    var minUsd = Number(filterState.minPrice) / currency.rate;
-    list = list.filter(function (h) { return h.totalRate >= minUsd; });
-  }
-  if (filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice))) {
-    var maxUsd = Number(filterState.maxPrice) / currency.rate;
-    list = list.filter(function (h) { return h.totalRate <= maxUsd; });
+  if (!skip.price) {
+    if (filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice))) {
+      var minUsd = Number(filterState.minPrice) / currency.rate;
+      list = list.filter(function (h) { return h.totalRate >= minUsd; });
+    }
+    if (filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice))) {
+      var maxUsd = Number(filterState.maxPrice) / currency.rate;
+      list = list.filter(function (h) { return h.totalRate <= maxUsd; });
+    }
   }
   return list;
+}
+
+var PRICE_HISTOGRAM_BUCKETS = 18;
+
+// Price bounds/histogram are computed from whatever still matches every
+// *other* active filter (same "live facet" approach as star/type counts
+// above), so the slider's range and bars always reflect what's actually
+// available right now rather than a fixed, stale scale.
+function computePriceStats(all, currency) {
+  var priced = applyFilters(all, currency, { price: true })
+    .map(function (h) { return h.totalRate * currency.rate; })
+    .filter(function (p) { return !isNaN(p); });
+  if (!priced.length) return null;
+
+  var dataMin = Math.floor(Math.min.apply(null, priced));
+  var dataMax = Math.ceil(Math.max.apply(null, priced));
+  if (dataMax <= dataMin) dataMax = dataMin + 1;
+
+  var buckets = new Array(PRICE_HISTOGRAM_BUCKETS).fill(0);
+  var bucketSize = (dataMax - dataMin) / PRICE_HISTOGRAM_BUCKETS;
+  priced.forEach(function (p) {
+    var idx = Math.min(PRICE_HISTOGRAM_BUCKETS - 1, Math.floor((p - dataMin) / bucketSize));
+    buckets[idx]++;
+  });
+  var maxBucket = Math.max.apply(null, buckets);
+
+  return { min: dataMin, max: dataMax, buckets: buckets, maxBucket: maxBucket || 1 };
 }
 
 function computeFacets(all, currency) {
@@ -315,7 +369,8 @@ function computeFacets(all, currency) {
     var s = h.starRating ? Math.round(h.starRating) : null;
     if (s) starCounts[s] = (starCounts[s] || 0) + 1;
   });
-  return { typeCounts: typeCounts, starCounts: starCounts };
+  var price = computePriceStats(all, currency);
+  return { typeCounts: typeCounts, starCounts: starCounts, price: price };
 }
 
 function sidebarHtml(facets) {
@@ -334,17 +389,35 @@ function sidebarHtml(facets) {
     return '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" class="type-filter" data-type="' + escapeHtml(t) + '"' + checked + '>' + escapeHtml(t) + '</span><span class="filter-count">' + facets.typeCounts[t] + '</span></label>';
   }).join("");
 
+  var priceGroup = "";
+  if (facets.price) {
+    var pMin = facets.price.min, pMax = facets.price.max;
+    var selMin = filterState.minPrice !== "" && !isNaN(Number(filterState.minPrice)) ? Math.max(pMin, Number(filterState.minPrice)) : pMin;
+    var selMax = filterState.maxPrice !== "" && !isNaN(Number(filterState.maxPrice)) ? Math.min(pMax, Number(filterState.maxPrice)) : pMax;
+    if (selMin > selMax) selMin = selMax;
+    var step = Math.max(1, Math.round((pMax - pMin) / 100));
+    var barsHtml = facets.price.buckets.map(function (c) {
+      var h = Math.max(6, Math.round((c / facets.price.maxBucket) * 100));
+      return '<span class="price-histogram-bar" style="height:' + h + '%"></span>';
+    }).join("");
+
+    priceGroup =
+      '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
+        '<div class="price-readout">' + currency.symbol + Math.round(selMin).toLocaleString() + ' to ' + currency.symbol + Math.round(selMax).toLocaleString() + '</div>' +
+        '<div class="price-histogram">' + barsHtml + '</div>' +
+        '<div class="price-slider" style="--range-min:' + pMin + '; --range-max:' + pMax + '; --sel-min:' + selMin + '; --sel-max:' + selMax + ';">' +
+          '<div class="price-slider-track"><div class="price-slider-range" id="priceSliderRange"></div></div>' +
+          '<input type="range" class="price-range price-range-min" id="priceRangeMin" min="' + pMin + '" max="' + pMax + '" step="' + step + '" value="' + selMin + '">' +
+          '<input type="range" class="price-range price-range-max" id="priceRangeMax" min="' + pMin + '" max="' + pMax + '" step="' + step + '" value="' + selMax + '">' +
+        '</div>' +
+      '</div>';
+  }
+
   return (
     '<h2 class="filters-title">Filter Your Stay</h2>' +
     '<div class="filters-sidebar-head"><strong>Filters</strong><button type="button" class="filters-close" id="filtersClose">&times;</button></div>' +
     (typeRows ? '<div class="filter-group"><h3>Property Type</h3>' + typeRows + '</div>' : '') +
-    '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
-      '<div class="price-inputs">' +
-        '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMinPrice" placeholder="Min" value="' + escapeHtml(filterState.minPrice) + '"></div>' +
-        '<span class="price-sep">to</span>' +
-        '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMaxPrice" placeholder="Max" value="' + escapeHtml(filterState.maxPrice) + '"></div>' +
-      '</div>' +
-    '</div>' +
+    priceGroup +
     (starRows ? '<div class="filter-group"><h3>Star Rating</h3>' + starRows + '</div>' : '') +
     '<div class="filter-group"><h3>Amenities</h3>' +
       '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Free breakfast</span></label>' +
@@ -462,6 +535,60 @@ function renderFiltered() {
   wireFilters();
 }
 
+// Classic two-overlapping-<input type=range> trick: both thumbs are real,
+// independently draggable range inputs stacked on the same track, and this
+// just keeps them from crossing and paints the highlighted bar between them.
+function wirePriceSlider() {
+  var minEl = document.getElementById("priceRangeMin");
+  var maxEl = document.getElementById("priceRangeMax");
+  var rangeBar = document.getElementById("priceSliderRange");
+  var readout = document.querySelector(".price-readout");
+  if (!minEl || !maxEl) return;
+
+  var currency = currentCurrency();
+  var lo = Number(minEl.min), hi = Number(minEl.max);
+
+  function paint(minVal, maxVal) {
+    var span = hi - lo || 1;
+    var leftPct = ((minVal - lo) / span) * 100;
+    var rightPct = ((maxVal - lo) / span) * 100;
+    if (rangeBar) rangeBar.style.left = leftPct + "%";
+    if (rangeBar) rangeBar.style.width = Math.max(0, rightPct - leftPct) + "%";
+    if (readout) {
+      readout.textContent = currency.symbol + Math.round(minVal).toLocaleString() + " to " + currency.symbol + Math.round(maxVal).toLocaleString();
+    }
+  }
+
+  paint(Number(minEl.value), Number(maxEl.value));
+
+  minEl.addEventListener("input", function () {
+    if (Number(minEl.value) > Number(maxEl.value)) minEl.value = maxEl.value;
+    paint(Number(minEl.value), Number(maxEl.value));
+  });
+  maxEl.addEventListener("input", function () {
+    if (Number(maxEl.value) < Number(minEl.value)) maxEl.value = minEl.value;
+    paint(Number(minEl.value), Number(maxEl.value));
+  });
+
+  function commit(e) {
+    var minVal = Number(minEl.value), maxVal = Number(maxEl.value);
+    filterState.minPrice = minVal <= lo ? "" : String(minVal);
+    filterState.maxPrice = maxVal >= hi ? "" : String(maxVal);
+    var focusedId = e && e.target && e.target.id;
+    renderFiltered();
+    // renderFiltered() rebuilds this whole sidebar from scratch, which would
+    // otherwise drop focus after every single arrow-key press and strand
+    // keyboard users on the very first step - put focus back on the same
+    // handle so repeated key presses keep working.
+    if (focusedId) {
+      var el = document.getElementById(focusedId);
+      if (el) el.focus();
+    }
+  }
+  minEl.addEventListener("change", commit);
+  maxEl.addEventListener("change", commit);
+}
+
 function wireFilters() {
   document.querySelectorAll(".star-filter").forEach(function (el) {
     el.addEventListener("change", function () {
@@ -479,10 +606,7 @@ function wireFilters() {
   if (breakfast) breakfast.addEventListener("change", function () { filterState.breakfastOnly = breakfast.checked; renderFiltered(); });
   var refundable = document.getElementById("filterRefundable");
   if (refundable) refundable.addEventListener("change", function () { filterState.refundableOnly = refundable.checked; renderFiltered(); });
-  var minPrice = document.getElementById("filterMinPrice");
-  if (minPrice) minPrice.addEventListener("change", function () { filterState.minPrice = minPrice.value; renderFiltered(); });
-  var maxPrice = document.getElementById("filterMaxPrice");
-  if (maxPrice) maxPrice.addEventListener("change", function () { filterState.maxPrice = maxPrice.value; renderFiltered(); });
+  wirePriceSlider();
   var sortSelect = document.getElementById("sortSelect");
   if (sortSelect) sortSelect.addEventListener("change", function () { filterState.sort = sortSelect.value; renderFiltered(); });
   var clearBtn = document.getElementById("filtersClear");
