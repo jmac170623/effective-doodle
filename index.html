@@ -168,64 +168,17 @@
     </div>
   </section>
 
-  <!-- Curated trip ideas -->
+  <!-- Popular hotels (real, live data) -->
   <section class="section" id="experiences">
     <div class="container">
       <div class="section-head reveal">
-        <span class="eyebrow">Curated by our team</span>
-        <h2>A few trips we'd recommend first</h2>
-        <p class="section-sub">A sample of what we'd put together for you. Nothing here quite right? Tell us what you have in mind and we'll build it from scratch.</p>
+        <span class="eyebrow">Live from our search</span>
+        <h2>Popular hotels right now</h2>
+        <p class="section-sub">A real sample of what's actually available to book through 365 Travel today.</p>
       </div>
 
-      <div class="destinations-grid">
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-1"><span class="dest-badge">Villa</span></div>
-          <div class="dest-body">
-            <h3>Amalfi Coast, Italy</h3>
-            <p class="muted">Clifftop villa · Private pool</p>
-            <div class="dest-foot"><span class="price" data-usd="649">From <span class="price-amount">$649</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-2"><span class="dest-badge">Beach</span></div>
-          <div class="dest-body">
-            <h3>Bali, Indonesia</h3>
-            <p class="muted">8 nights · Villas &amp; wellness</p>
-            <div class="dest-foot"><span class="price" data-usd="799">From <span class="price-amount">$799</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-3"><span class="dest-badge">Ski</span></div>
-          <div class="dest-body">
-            <h3>Alpine Chalet, Courchevel</h3>
-            <p class="muted">Ski-in chalet · 7 nights</p>
-            <div class="dest-foot"><span class="price" data-usd="1290">From <span class="price-amount">$1,290</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-4"><span class="dest-badge">Safari</span></div>
-          <div class="dest-body">
-            <h3>Safari &amp; Rail, Southern Africa</h3>
-            <p class="muted">14 days · Fully escorted</p>
-            <div class="dest-foot"><span class="price" data-usd="2450">From <span class="price-amount">$2,450</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-5"><span class="dest-badge">Island</span></div>
-          <div class="dest-body">
-            <h3>Seychelles</h3>
-            <p class="muted">Beachfront resort · 6 nights</p>
-            <div class="dest-foot"><span class="price" data-usd="1050">From <span class="price-amount">$1,050</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
-        <article class="dest-card reveal">
-          <div class="dest-photo photo-6"><span class="dest-badge">City</span></div>
-          <div class="dest-body">
-            <h3>Kyoto, Japan</h3>
-            <p class="muted">Ryokan stay · Private guide</p>
-            <div class="dest-foot"><span class="price" data-usd="890">From <span class="price-amount">$890</span><span class="price-unit">/trip</span></span><span class="result-tag">Example itinerary</span></div>
-          </div>
-        </article>
+      <div class="destinations-grid" id="popularHotelsGrid">
+        <p class="muted" id="popularHotelsStatus">Loading real availability&hellip;</p>
       </div>
 
       <div class="center-cta">
@@ -467,5 +420,55 @@
 </div>
 
 <script src="js/script.js?v=20261204a"></script>
+<script>
+(function () {
+  var API_BASE = "https://api.365travel.co";
+  var grid = document.getElementById("popularHotelsGrid");
+  if (!grid) return;
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function cardHtml(hotel) {
+    var params = new URLSearchParams({
+      destination: hotel.destinationKey,
+      checkIn: hotel.checkIn,
+      checkOut: hotel.checkOut,
+      occupancies: JSON.stringify([{ numOfAdults: 2, childAges: [] }]),
+      guestsLabel: "2 Adults · 1 Room"
+    });
+    var badge = hotel.starRating ? (hotel.starRating + " ★") : (hotel.propertyType || "");
+    return (
+      '<a class="dest-card" href="search-results.html?' + params.toString() + '">' +
+        '<div class="dest-photo">' +
+          '<img class="dest-photo-img" src="' + escapeHtml(hotel.heroImage) + '" alt="" loading="lazy">' +
+          (badge ? '<span class="dest-badge">' + escapeHtml(badge) + '</span>' : '') +
+        '</div>' +
+        '<div class="dest-body">' +
+          '<h3>' + escapeHtml(hotel.name) + '</h3>' +
+          '<p class="muted">' + escapeHtml(hotel.city) + ', ' + escapeHtml(hotel.country) + '</p>' +
+        '</div>' +
+      '</a>'
+    );
+  }
+
+  fetch(API_BASE + "/api/popular-hotels")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var hotels = data.hotels || [];
+      if (!hotels.length) {
+        grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable &mdash; try searching above.</p>';
+        return;
+      }
+      grid.innerHTML = hotels.map(cardHtml).join("");
+    })
+    .catch(function () {
+      grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable &mdash; try searching above.</p>';
+    });
+})();
+</script>
 </body>
 </html>
