@@ -9,6 +9,51 @@ function cleanFacilityName(name) {
   return parts[parts.length - 1].trim();
 }
 
+// Found by sampling real hotels: providers often list the same amenity twice
+// under slightly different wording (e.g. a hotel listing both "Iron" and
+// "Iron and board" as separate chips). When 2+ names in a group are present
+// for the same hotel, only the first (most descriptive) one is kept.
+const FACILITY_SYNONYM_GROUPS = [
+  ["Iron and board", "Ironing", "Iron"],
+  ["Flat-screen TV", "Cable TV", "TV"],
+  ["Shower/Bathtub", "Shower"],
+  ["Accessibility features", "Wheelchair Accessible"],
+  ["Barbecue grill(s)", "Barbeque"],
+  ["Fitness facilities", "Gym"],
+  ["Free Wi-Fi", "Wi-Fi", "Internet access"],
+  ["Free parking", "Free Parking on Premises"],
+];
+
+// A vague facility name that adds nothing once a more specific version of the
+// same thing is also listed (e.g. both bare "Parking" and "Parking nearby").
+// The vague one is dropped only when a specific one is actually present -
+// never invented when it's the only parking/pool info a hotel has.
+const FACILITY_GENERIC_IF_SPECIFIC_PRESENT = {
+  "Parking": ["Free parking", "Free Parking on Premises", "Parking nearby"],
+  "Swimming pool": ["Outdoor pool", "Indoor Pool", "Heated swimming pool", "Seasonal outdoor swimming pool"],
+};
+
+function dedupeFacilityNames(names) {
+  var present = {};
+  names.forEach(function (n) { present[n] = true; });
+  var dropped = {};
+
+  FACILITY_SYNONYM_GROUPS.forEach(function (group) {
+    var matches = group.filter(function (n) { return present[n]; });
+    matches.slice(1).forEach(function (n) { dropped[n] = true; });
+  });
+
+  Object.keys(FACILITY_GENERIC_IF_SPECIFIC_PRESENT).forEach(function (generic) {
+    if (!present[generic]) return;
+    var hasSpecific = FACILITY_GENERIC_IF_SPECIFIC_PRESENT[generic].some(function (s) {
+      return present[s] && !dropped[s];
+    });
+    if (hasSpecific) dropped[generic] = true;
+  });
+
+  return names.filter(function (n) { return !dropped[n]; });
+}
+
 // Lower number = shown earlier in the gallery. The photos most likely to
 // influence a booking decision (exterior, lobby, pool/spa, dining) come
 // first; everyday utility shots (bathroom, kitchen) come last.
@@ -137,15 +182,22 @@ module.exports = async function handler(req, res) {
       .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label, category: img.category }; });
 
     const seenFacilities = {};
-    const categoryOrder = [];
-    const categoryItems = {};
+    const allNames = [];
+    const nameCategory = {};
     (hotel.facilities || []).forEach(function (f) {
       var name = cleanFacilityName(f.name);
       if (!name || seenFacilities[name]) return;
       seenFacilities[name] = true;
-      var category = LANGUAGE_NAMES.indexOf(name) !== -1
+      allNames.push(name);
+      nameCategory[name] = LANGUAGE_NAMES.indexOf(name) !== -1
         ? "Languages Spoken"
         : (FACILITY_GROUP_CATEGORY[String(f.groupId)] || "General");
+    });
+
+    const categoryOrder = [];
+    const categoryItems = {};
+    dedupeFacilityNames(allNames).forEach(function (name) {
+      var category = nameCategory[name];
       if (!categoryItems[category]) { categoryItems[category] = []; categoryOrder.push(category); }
       categoryItems[category].push(name);
     });
