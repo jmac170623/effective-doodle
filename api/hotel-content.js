@@ -181,14 +181,6 @@ module.exports = async function handler(req, res) {
       .slice(0, 24)
       .map(function (img) { return { thumb: img.thumb, full: img.full, label: img.label, category: img.category }; });
 
-    if (q.debugFacilities) {
-      res.status(200).json({
-        hotelId: hotelId,
-        raw: (hotel.facilities || []).map(function (f) { return { name: f.name, cleaned: cleanFacilityName(f.name), groupId: f.groupId }; }),
-      });
-      return;
-    }
-
     const seenFacilities = {};
     const allNames = [];
     const nameCategory = {};
