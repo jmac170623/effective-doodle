@@ -119,7 +119,7 @@
         <p class="lead" id="heroLead">
           Search thousands of stays worldwide, or ask our team to put the trip together for you.
         </p>
-        <a href="#plan" class="hero-plan-link">Prefer a tailored trip? Tell us what you want &rarr;</a>
+        <a href="#contact" class="hero-plan-link">Prefer a tailored trip? Tell us what you want &rarr;</a>
       </div>
 
       <div class="search-widget">
@@ -165,73 +165,6 @@
           <p>Pay securely by card today, with stablecoin payments coming soon.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Plan it with us -->
-  <section class="section section-alt" id="plan">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Plan it with us</span>
-        <h2>Tell us what you want. We'll do the rest.</h2>
-        <p class="section-sub">Send your destination, dates and budget and a real travel adviser will come back with a tailored plan, not a search results page.</p>
-      </div>
-
-      <form class="contact-form plan-form reveal" id="planForm" novalidate>
-        <input type="hidden" name="_subject" value="New trip request: 365 Travel website">
-        <input type="hidden" name="_captcha" value="false">
-        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
-        <input type="hidden" name="_template" value="table">
-        <div class="form-row">
-          <div class="field">
-            <label for="planName">Full name</label>
-            <input type="text" id="planName" name="name" class="js-overflow-text" required>
-            <span class="error" data-error-for="planName"></span>
-          </div>
-          <div class="field">
-            <label for="planEmail">Email</label>
-            <input type="email" id="planEmail" name="email" class="js-overflow-text" required>
-            <span class="error" data-error-for="planEmail"></span>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="planDestination">Where to?</label>
-            <input type="text" id="planDestination" name="destination" class="js-overflow-text" placeholder="A place in mind, or just a vibe">
-          </div>
-          <div class="field">
-            <label for="planWhen">When?</label>
-            <input type="text" id="planWhen" name="when" class="js-overflow-text" placeholder="Exact dates or roughly when">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="planBudget">Budget</label>
-            <select id="planBudget" name="budget" class="js-customselect">
-              <option value="Not sure yet">Not sure yet</option>
-              <option value="Under £1,000 pp">Under £1,000 pp</option>
-              <option value="£1,000 to £2,500 pp">£1,000 to £2,500 pp</option>
-              <option value="£2,500 to £5,000 pp">£2,500 to £5,000 pp</option>
-              <option value="£5,000+ pp">£5,000+ pp</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="planTravellers">Travellers</label>
-            <select id="planTravellers" name="travellers" class="js-customselect">
-              <option>1 Adult</option>
-              <option>2 Adults</option>
-              <option>Family with kids</option>
-              <option>Group (5+)</option>
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="planMessage">Anything else we should know?</label>
-          <textarea id="planMessage" name="message" rows="4" placeholder="Occasion, must-haves, places you've loved before, anything at all."></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block btn-badge"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 6 9-6"/></svg></span>Request My Trip Plan</button>
-        <p class="form-status" id="planStatus" role="status" aria-live="polite"></p>
-      </form>
     </div>
   </section>
 
