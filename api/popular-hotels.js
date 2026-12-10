@@ -143,11 +143,20 @@ module.exports = async function handler(req, res) {
       })
       .filter(Boolean);
 
-    // Cached hard: this is marketing content, not live pricing, and every
-    // cache miss costs real ZentrumHub API calls across six destinations.
-    res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    // Cached hard when every destination came back clean: this is marketing
+    // content, not live pricing, and every cache miss costs real ZentrumHub
+    // API calls across six destinations. But a transient provider hiccup
+    // (seen in testing - one destination returning "No results" when every
+    // other call that same second succeeded) must NOT get locked in behind
+    // an hour-long cache; a short cache lets it self-heal on the next request
+    // instead of showing "unavailable" for an hour over one blip.
+    const allSucceeded = hotels.length === FEATURED_DESTINATIONS.length;
+    res.setHeader("Cache-Control", allSucceeded
+      ? "public, max-age=3600, stale-while-revalidate=86400"
+      : "public, max-age=60");
     res.status(200).json({ hotels: hotels, checkIn: checkIn, checkOut: checkOut });
   } catch (err) {
+    res.setHeader("Cache-Control", "public, max-age=60");
     res.status(200).json({ hotels: [], checkIn: checkIn, checkOut: checkOut });
   }
 };
