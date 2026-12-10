@@ -30,15 +30,20 @@ function buffer(req) {
 
 async function notifyJack(subject, fields) {
   try {
-    await fetch("https://formsubmit.co/ajax/info@365travel.co", {
+    const res = await fetch("https://formsubmit.co/ajax/info@365travel.co", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(Object.assign({ _subject: subject }, fields)),
     });
+    if (!res.ok) {
+      const body = await res.text().catch(function () { return ""; });
+      console.error("notifyJack failed: " + res.status + " " + body.slice(0, 300));
+    }
   } catch (err) {
     // Non-fatal: the payment (and, where it succeeded, the booking) already
     // happened either way. A failed notification shouldn't cause Stripe to
     // retry this webhook.
+    console.error("notifyJack threw: " + (err && err.message));
   }
 }
 
@@ -81,7 +86,7 @@ async function sendCustomerConfirmationEmail(details) {
     '</div>';
 
   try {
-    await fetch("https://api.resend.com/emails", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -94,8 +99,14 @@ async function sendCustomerConfirmationEmail(details) {
         html: html,
       }),
     });
+    const body = await res.text().catch(function () { return ""; });
+    if (!res.ok) {
+      console.error("sendCustomerConfirmationEmail failed: " + res.status + " " + body.slice(0, 300));
+    } else {
+      console.log("sendCustomerConfirmationEmail sent to " + details.to + ": " + body.slice(0, 200));
+    }
   } catch (err) {
-    console.error("sendCustomerConfirmationEmail failed: " + (err && err.message));
+    console.error("sendCustomerConfirmationEmail threw: " + (err && err.message));
   }
 }
 
@@ -244,6 +255,12 @@ module.exports = async function handler(req, res) {
     } catch (err) {
       result = { success: false, stage: "exception", detail: { message: err && err.message } };
     }
+
+    console.log(
+      "stripe-webhook " + session.id + ": " +
+      (result.success ? "booked " + result.bookingId : "FAILED at " + result.stage + " " + JSON.stringify(result.detail).slice(0, 300)) +
+      ", customerEmail=" + (customerEmail || "none") + ", resendConfigured=" + Boolean(process.env.RESEND_API_KEY)
+    );
 
     if (result.success) {
       const emailSent = Boolean(process.env.RESEND_API_KEY) && Boolean(customerEmail);
