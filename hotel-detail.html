@@ -47,6 +47,22 @@
   @media (max-width: 600px) {
     .lightbox-nav { width: 40px; height: 40px; font-size: 1.6rem; }
   }
+  .guest-modal {
+    position: fixed; inset: 0; background: rgba(15,17,21,.6); z-index: 1000;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .guest-modal[hidden] { display: none; }
+  .guest-modal-card {
+    background: #fff; border-radius: 18px; padding: 28px; max-width: 480px; width: 100%;
+    max-height: 85vh; overflow-y: auto;
+  }
+  .guest-modal-card h3 { margin-bottom: 6px; }
+  .guest-modal-card p.muted { margin-bottom: 18px; }
+  .guest-field-group { margin-bottom: 16px; }
+  .guest-field-group-label { font-size: .82rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .guest-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .guest-modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .guest-modal-actions .btn { flex: 1; }
   .room-info { flex: 1; min-width: 0; }
   .room-info h3 { font-size: 1.1rem; margin-bottom: 4px; }
   @media (max-width: 600px) {
@@ -213,6 +229,19 @@
   <img class="lightbox-img" id="lightboxImg" src="" alt="">
   <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Next photo">&#8250;</button>
   <span class="lightbox-counter" id="lightboxCounter"></span>
+</div>
+
+<div class="guest-modal" id="guestModal" hidden>
+  <div class="guest-modal-card">
+    <h3>Who's staying?</h3>
+    <p class="muted">This room needs each guest's name to complete the booking. The lead guest's details come from the payment step next.</p>
+    <form id="guestForm"></form>
+    <div class="guest-modal-actions">
+      <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to payment</button>
+    </div>
+    <p class="rate-pay-error muted" id="guestModalError" hidden>Please fill in a name for every guest.</p>
+  </div>
 </div>
 
 <script>
@@ -479,6 +508,15 @@ function renderHotelExtra(data) {
   var checkIn = params.get("checkIn") || "";
   var checkOut = params.get("checkOut") || "";
   var guestsLabel = params.get("guestsLabel") || "";
+  var occupancy = (function () {
+    try {
+      var list = JSON.parse(params.get("occupancies") || "[]");
+      if (Array.isArray(list) && list[0]) {
+        return { numOfAdults: Math.max(1, parseInt(list[0].numOfAdults, 10) || 1), childAges: Array.isArray(list[0].childAges) ? list[0].childAges : [] };
+      }
+    } catch (e) { /* fall through to default below */ }
+    return { numOfAdults: 2, childAges: [] };
+  })();
 
   var backParams = new URLSearchParams({ destination: destination, checkIn: checkIn, checkOut: checkOut, guestsLabel: guestsLabel });
   document.getElementById("backLink").href = "search-results.html?" + backParams.toString();
@@ -580,10 +618,13 @@ function renderHotelExtra(data) {
       var ctaHtml;
       if (paymentsEnabled) {
         var payload = {
-          hotelId: hotelId, hotelName: name, roomName: room.name, rateId: rate.rateId, token: token,
+          hotelId: hotelId, hotelName: name, roomName: room.name, roomId: room.roomId,
+          rateId: rate.rateId, recommendationId: rate.recommendationId, token: token,
           totalRate: convertedAmount(rate.totalRate), currency: currentCurrencyCode(),
           checkIn: checkIn, checkOut: checkOut, destination: destination, guestsLabel: guestsLabel,
-          baseCurrency: "USD", baseRate: rate.totalRate
+          baseCurrency: "USD", baseRate: rate.totalRate,
+          allGuestsInfoRequired: Boolean(rate.allGuestsInfoRequired),
+          numOfAdults: occupancy.numOfAdults, childAges: occupancy.childAges
         };
         ctaHtml =
           '<button type="button" class="btn btn-primary pay-btn" data-payload=\'' + escapeHtml(JSON.stringify(payload)) + '\'>Pay &amp; Book</button>' +
@@ -708,29 +749,100 @@ function renderHotelExtra(data) {
       });
     });
 
+    var guestModal = document.getElementById("guestModal");
+    var guestForm = document.getElementById("guestForm");
+    var guestModalError = document.getElementById("guestModalError");
+    var activePayContext = null;
+
+    function startCheckout(payload, btn, errorEl) {
+      btn.disabled = true;
+      btn.textContent = "Redirecting…";
+      if (errorEl) errorEl.hidden = true;
+
+      fetch(API_BASE + "/api/create-checkout-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+        .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+        .then(function (r) {
+          if (!r.ok || !r.body.url) throw new Error("checkout failed");
+          window.location.href = r.body.url;
+        })
+        .catch(function () {
+          btn.disabled = false;
+          btn.textContent = "Pay & Book";
+          if (errorEl) errorEl.hidden = false;
+        });
+    }
+
+    function openGuestModal(payload, btn, errorEl) {
+      var extraGuests = [];
+      for (var i = 0; i < payload.numOfAdults - 1; i++) extraGuests.push({ type: "Adult" });
+      (payload.childAges || []).forEach(function (age) { extraGuests.push({ type: "Child", age: age }); });
+
+      var childNumber = 0;
+      guestForm.innerHTML = extraGuests.map(function (g, i) {
+        var label = g.type === "Child" ? ("Child " + (++childNumber) + " (age " + g.age + ")") : ("Guest " + (i + 2));
+        return (
+          '<div class="guest-field-group">' +
+            '<div class="guest-field-group-label">' + label + '</div>' +
+            '<div class="guest-field-row">' +
+              '<input type="text" placeholder="First name" data-guest-index="' + i + '" data-guest-field="firstname" required>' +
+              '<input type="text" placeholder="Last name" data-guest-index="' + i + '" data-guest-field="lastname" required>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      activePayContext = { payload: payload, btn: btn, errorEl: errorEl, extraGuests: extraGuests };
+      guestModalError.hidden = true;
+      guestModal.hidden = false;
+    }
+
+    document.getElementById("guestModalCancel").addEventListener("click", function () {
+      guestModal.hidden = true;
+      activePayContext = null;
+    });
+
+    document.getElementById("guestModalContinue").addEventListener("click", function () {
+      if (!activePayContext) return;
+      var inputs = Array.prototype.slice.call(guestForm.querySelectorAll("input"));
+      var byIndex = {};
+      var allFilled = true;
+      inputs.forEach(function (input) {
+        var idx = input.getAttribute("data-guest-index");
+        var field = input.getAttribute("data-guest-field");
+        var value = input.value.trim();
+        if (!value) allFilled = false;
+        byIndex[idx] = byIndex[idx] || {};
+        byIndex[idx][field] = value;
+      });
+      if (!allFilled) {
+        guestModalError.hidden = false;
+        return;
+      }
+
+      var guests = activePayContext.extraGuests.map(function (g, i) {
+        return { type: g.type, age: g.age || null, firstname: byIndex[i].firstname, lastname: byIndex[i].lastname };
+      });
+      var payload = Object.assign({}, activePayContext.payload, { extraGuests: guests });
+      guestModal.hidden = true;
+      startCheckout(payload, activePayContext.btn, activePayContext.errorEl);
+      activePayContext = null;
+    });
+
     document.querySelectorAll(".pay-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var payload = JSON.parse(btn.getAttribute("data-payload"));
         var errorEl = btn.nextElementSibling;
-        btn.disabled = true;
-        btn.textContent = "Redirecting…";
-        if (errorEl) errorEl.hidden = true;
+        var totalGuests = payload.numOfAdults + (payload.childAges || []).length;
 
-        fetch(API_BASE + "/api/create-checkout-session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        })
-          .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
-          .then(function (r) {
-            if (!r.ok || !r.body.url) throw new Error("checkout failed");
-            window.location.href = r.body.url;
-          })
-          .catch(function () {
-            btn.disabled = false;
-            btn.textContent = "Pay & Book";
-            if (errorEl) errorEl.hidden = false;
-          });
+        if (payload.allGuestsInfoRequired && totalGuests > 1) {
+          openGuestModal(payload, btn, errorEl);
+        } else {
+          startCheckout(payload, btn, errorEl);
+        }
       });
     });
   }

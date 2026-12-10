@@ -58,6 +58,15 @@ module.exports = async function handler(req, res) {
 
     const data = await upstream.json();
     const hotel = data.hotel || {};
+
+    // The Book flow's mandatory price-check step needs a recommendationId,
+    // not the rateId itself - ZentrumHub groups rates into "recommendations"
+    // at the top level, each listing which rateIds it covers.
+    const recommendationByRateId = {};
+    (hotel.recommendations || []).forEach(function (rec) {
+      (rec.rates || []).forEach(function (rateId) { recommendationByRateId[rateId] = rec.id; });
+    });
+
     const roomsById = {};
     (hotel.rooms || []).forEach(function (r) {
       roomsById[r.id] = {
@@ -84,11 +93,13 @@ module.exports = async function handler(req, res) {
 
       room.rates.push({
         rateId: rate.id,
+        recommendationId: recommendationByRateId[rate.id] || null,
         totalRate: rate.totalRate,
         baseRate: rate.baseRate,
         refundable: Boolean(rate.refundable),
         payAtHotel: Boolean(rate.payAtHotel),
         cardRequired: Boolean(rate.cardRequired),
+        allGuestsInfoRequired: Boolean(rate.allGuestsInfoRequired),
         boardBasis: rate.boardBasis ? rate.boardBasis.type : null,
         freeCancellationUntil: freeCancellationUntil,
       });
