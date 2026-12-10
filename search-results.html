@@ -390,7 +390,8 @@ function cardHtml(h, data) {
     : "";
   var detailParams = new URLSearchParams({
     hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
-    destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || ""
+    destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || "",
+    occupancies: (window.__searchParams && window.__searchParams.occupancies) || ""
   });
   var detailHref = "hotel-detail.html?" + detailParams.toString();
   return (
