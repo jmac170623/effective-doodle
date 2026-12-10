@@ -574,11 +574,11 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 
 /* ---------- About / testimonials ---------- */
 .about-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 56px;
-  align-items: start;
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
 }
+.about-grid .about-points { text-align: left; }
 .about-points { margin-top: 20px; }
 .about-points li { padding: 12px 0; border-top: 1px solid var(--border); }
 .about-points li:first-child { border-top: none; }
@@ -1277,7 +1277,7 @@ input.text-hidden { color: transparent; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 980px) {
-  .about-grid, .contact-grid { grid-template-columns: 1fr; }
+  .contact-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .search-panel { grid-template-columns: 1fr 1fr; }
   .crypto-grid { grid-template-columns: repeat(2, 1fr); }
