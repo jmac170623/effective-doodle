@@ -61,6 +61,7 @@
   .guest-field-group { margin-bottom: 16px; }
   .guest-field-group-label { font-size: .82rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
   .guest-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .guest-field-row .field { margin-bottom: 0; min-width: 0; }
   .guest-modal-actions { display: flex; gap: 10px; margin-top: 18px; }
   .guest-modal-actions .btn { flex: 1; }
   .room-info { flex: 1; min-width: 0; }
@@ -781,15 +782,16 @@ function renderHotelExtra(data) {
       for (var i = 0; i < payload.numOfAdults - 1; i++) extraGuests.push({ type: "Adult" });
       (payload.childAges || []).forEach(function (age) { extraGuests.push({ type: "Child", age: age }); });
 
+      var adultNumber = 0;
       var childNumber = 0;
       guestForm.innerHTML = extraGuests.map(function (g, i) {
-        var label = g.type === "Child" ? ("Child " + (++childNumber) + " (age " + g.age + ")") : ("Guest " + (i + 2));
+        var label = g.type === "Child" ? ("Child " + (++childNumber) + " (age " + g.age + ")") : ("Additional guest " + (++adultNumber));
         return (
           '<div class="guest-field-group">' +
             '<div class="guest-field-group-label">' + label + '</div>' +
             '<div class="guest-field-row">' +
-              '<input type="text" placeholder="First name" data-guest-index="' + i + '" data-guest-field="firstname" required>' +
-              '<input type="text" placeholder="Last name" data-guest-index="' + i + '" data-guest-field="lastname" required>' +
+              '<div class="field"><input type="text" placeholder="First name" data-guest-index="' + i + '" data-guest-field="firstname" required></div>' +
+              '<div class="field"><input type="text" placeholder="Last name" data-guest-index="' + i + '" data-guest-field="lastname" required></div>' +
             '</div>' +
           '</div>'
         );
