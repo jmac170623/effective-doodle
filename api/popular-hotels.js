@@ -50,10 +50,16 @@ async function fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channe
       travelPurpose: "Leisure", filterBy: null,
     }),
   });
-  if (!availabilityRes.ok) return null;
+  if (!availabilityRes.ok) {
+    console.error("popular-hotels: " + dest.key + " availability HTTP " + availabilityRes.status + ": " + (await availabilityRes.text()).slice(0, 300));
+    return null;
+  }
   const availability = await availabilityRes.json();
   const hotels = Array.isArray(availability.hotels) ? availability.hotels : [];
-  if (!hotels.length) return null;
+  if (!hotels.length) {
+    console.error("popular-hotels: " + dest.key + " no hotels in availability response: " + JSON.stringify(availability).slice(0, 300));
+    return null;
+  }
 
   // Sample a handful of candidates (cheapest-first is the API's default
   // order) rather than paying for a content lookup on every result, then
@@ -76,14 +82,20 @@ async function fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channe
       contentFields: ["Basic"],
     }),
   });
-  if (!contentRes.ok) return null;
+  if (!contentRes.ok) {
+    console.error("popular-hotels: " + dest.key + " content HTTP " + contentRes.status + ": " + (await contentRes.text()).slice(0, 300));
+    return null;
+  }
   const content = await contentRes.json();
   const withContent = (content.hotels || [])
     .filter(function (h) { return h.heroImage && h.name; })
     .sort(function (a, b) { return (Number(b.starRating) || 0) - (Number(a.starRating) || 0); });
 
   const best = withContent[0];
-  if (!best) return null;
+  if (!best) {
+    console.error("popular-hotels: " + dest.key + " no candidate had both heroImage and name: " + JSON.stringify(content).slice(0, 300));
+    return null;
+  }
 
   return {
     name: best.name,
@@ -117,7 +129,10 @@ module.exports = async function handler(req, res) {
   try {
     const results = await Promise.all(
       FEATURED_DESTINATIONS.map(function (dest) {
-        return fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channelId, customerIp).catch(function () { return null; });
+        return fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channelId, customerIp).catch(function (err) {
+          console.error("popular-hotels: " + dest.key + " failed: " + (err && err.message));
+          return null;
+        });
       })
     );
 
