@@ -65,7 +65,7 @@ module.exports = async function handler(req, res) {
           currency: currency,
           unit_amount: amount,
           product_data: {
-            name: body.hotelName + " – " + body.roomName,
+            name: body.hotelName + " · " + body.roomName,
             description: body.destination + " · " + body.checkIn + " to " + body.checkOut,
           },
         },

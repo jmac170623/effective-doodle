@@ -486,7 +486,7 @@ function renderHotelExtra(data) {
   document.title = name + " | 365 Travel";
   document.getElementById("hotelName").textContent = name;
   document.getElementById("hotelSubtitle").textContent =
-    destination + (checkIn ? " · " + formatDate(checkIn) + " – " + formatDate(checkOut) : "") + (guestsLabel ? " · " + guestsLabel : "");
+    destination + (checkIn ? " · " + formatDate(checkIn) + " to " + formatDate(checkOut) : "") + (guestsLabel ? " · " + guestsLabel : "");
 
   if (!hotelId || !token) {
     renderState("This search has expired", "Please go back to search results and try again.");
@@ -575,8 +575,8 @@ function renderHotelExtra(data) {
         '</div>'
       : "";
     var ratesHtml = room.rates.map(function (rate) {
-      var enquireMsg = "I'd like to book: " + name + " – " + room.name + " (" + destination + ", " +
-        formatDate(checkIn) + " – " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
+      var enquireMsg = "I'd like to book: " + name + ", " + room.name + " (" + destination + ", " +
+        formatDate(checkIn) + " to " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
       var ctaHtml;
       if (paymentsEnabled) {
         var payload = {
