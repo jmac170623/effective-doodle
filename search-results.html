@@ -530,7 +530,7 @@ function renderResults(data) {
   var results = data.results || [];
   if (!results.length) {
     if (data.providerIssue) {
-      renderState("Couldn't reach our hotel search provider", "This isn't about your dates — our supplier's service is temporarily unavailable. Please try again shortly, or get in touch and we'll sort it directly.", data.destination);
+      renderState("Couldn't reach our hotel search provider", "This isn't about your dates. Our supplier's service is temporarily unavailable, so please try again shortly, or get in touch and we'll sort it directly.", data.destination);
     } else {
       renderState("No availability found", "Try different dates, or get in touch and we'll look into it for you.", data.destination);
     }
@@ -584,7 +584,7 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
 
   document.getElementById("resultsTitle").textContent = destination;
   document.getElementById("resultsSubtitle").textContent =
-    formatDate(checkIn) + " – " + formatDate(checkOut) + (guestsLabel ? " · " + guestsLabel : "");
+    formatDate(checkIn) + " to " + formatDate(checkOut) + (guestsLabel ? " · " + guestsLabel : "");
   document.title = destination + " | 365 Travel";
 
   window.__searchParams = { destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies };
