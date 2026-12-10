@@ -6,10 +6,11 @@
 // environment variables, this responds 503 and the frontend falls back to
 // the existing "Enquire" flow (see api/payments-status.js).
 //
-// TODO once ZentrumHub's real Book API reference is confirmed: the Stripe
-// webhook (api/stripe-webhook.js) is where the actual ZentrumHub booking
-// call belongs, triggered after payment succeeds. For now that webhook just
-// emails the booking details through for Jack to complete manually.
+// Collects the paying customer's billing name/phone/address through Stripe
+// itself (billing_address_collection + phone_number_collection below) so the
+// webhook has everything it needs for the Book API's billingContact and lead
+// guest, without a separate form of our own. api/stripe-webhook.js is where
+// the actual ZentrumHub Book call happens once payment succeeds.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
 
 module.exports = async function handler(req, res) {
@@ -35,7 +36,7 @@ module.exports = async function handler(req, res) {
   }
 
   const body = req.body || {};
-  const required = ["hotelId", "hotelName", "roomName", "rateId", "token", "totalRate", "currency", "checkIn", "checkOut", "destination"];
+  const required = ["hotelId", "hotelName", "roomName", "roomId", "rateId", "token", "totalRate", "currency", "checkIn", "checkOut", "destination"];
   const missing = required.filter(function (key) { return !body[key] && body[key] !== 0; });
   if (missing.length) {
     res.status(400).json({ error: "Missing required field(s): " + missing.join(", ") });
@@ -60,6 +61,8 @@ module.exports = async function handler(req, res) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
+      billing_address_collection: "required",
+      phone_number_collection: { enabled: true },
       line_items: [{
         price_data: {
           currency: currency,
@@ -80,7 +83,9 @@ module.exports = async function handler(req, res) {
         hotelId: String(body.hotelId),
         hotelName: body.hotelName,
         roomName: body.roomName,
+        roomId: String(body.roomId),
         rateId: String(body.rateId),
+        recommendationId: body.recommendationId ? String(body.recommendationId) : "",
         token: String(body.token),
         destination: body.destination,
         checkIn: body.checkIn,
@@ -88,6 +93,9 @@ module.exports = async function handler(req, res) {
         guestsLabel: body.guestsLabel || "",
         baseCurrency: body.baseCurrency || "USD",
         baseRate: body.baseRate != null ? String(body.baseRate) : "",
+        numOfAdults: String(body.numOfAdults || 1),
+        childAges: JSON.stringify(body.childAges || []),
+        extraGuests: JSON.stringify(body.extraGuests || []),
       },
     });
 
