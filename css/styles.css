@@ -168,6 +168,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   letter-spacing: .02em;
 }
 .logo-text em { font-style: normal; font-weight: 500; color: var(--gold-dark); }
+.logo-wordmark { display: block; height: 34px; width: auto; }
 
 .main-nav ul { display: flex; gap: 26px; }
 .nav-link {
