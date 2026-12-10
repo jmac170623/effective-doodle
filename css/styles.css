@@ -412,54 +412,109 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .step h3 { margin-bottom: 10px; }
 
 /* ---------- Crypto payments ---------- */
-.crypto-grid {
+.payment-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  max-width: 920px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  max-width: 760px;
   margin: 0 auto;
 }
-.crypto-badge {
-  display: flex;
+.payment-option {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  padding: 32px 24px;
+  text-align: center;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.payment-option h3 { font-size: 1.05rem; margin: 12px 0 8px; }
+.payment-option p { font-size: .85rem; line-height: 1.5; margin: 0; }
+.payment-option-live {
+  background: var(--ink);
+  color: #fff;
+  border: 1px solid var(--ink);
+}
+.payment-option-live:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.payment-option-live h3 { color: #fff; }
+.payment-option-live p { color: rgba(255, 255, 255, .7); }
+.payment-option-status {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 18px 14px;
-  font-weight: 600;
-  font-size: .95rem;
-  color: var(--ink);
-  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  gap: 6px;
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--gold-light);
+  margin-bottom: 10px;
 }
-.crypto-badge:hover {
-  transform: translateY(-4px);
-  border-color: var(--gold);
-  box-shadow: 0 16px 36px rgba(182, 144, 79, .18), var(--shadow);
+.payment-option-status::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  display: inline-block;
 }
-.crypto-symbol {
+.payment-option-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px; height: 32px;
+  width: 44px; height: 44px;
   border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  color: var(--gold-light);
+}
+.payment-option-icon svg { width: 20px; height: 20px; }
+.payment-option-soon {
+  background: #fff;
+  border: 1px dashed var(--border);
+}
+.payment-option-soon p { color: var(--muted); }
+.payment-option-ribbon {
+  position: absolute;
+  top: 16px;
+  right: -32px;
+  background: var(--gold-dark);
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: 4px 38px;
+  transform: rotate(35deg);
+}
+.payment-option-coins {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--cream-alt);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.coin-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--gold-light);
   color: var(--gold-dark);
-  font-size: 1.1rem;
+  font-size: .75rem;
+  font-weight: 800;
   flex-shrink: 0;
 }
-.crypto-symbol svg {
-  width: 16px;
-  height: 16px;
-  display: block;
+@media (max-width: 640px) {
+  .payment-options { grid-template-columns: 1fr; }
 }
-.crypto-badge-card { grid-column: span 2; background: var(--ink); color: #fff; border-color: var(--ink); }
-.crypto-badge-card .crypto-symbol { background: rgba(255,255,255,.12); color: var(--gold-light); }
-.crypto-badge-card:hover { border-color: var(--gold); }
-.crypto-badge-soon { opacity: .6; border-style: dashed; }
-.crypto-badge-soon em { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--muted); margin-left: 2px; }
-.crypto-badge-soon:hover { transform: none; box-shadow: none; border-color: var(--border); }
 
 /* ---------- Destinations ---------- */
 .destinations-grid {
