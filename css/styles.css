@@ -646,6 +646,7 @@ a.dest-card { display: block; color: inherit; text-decoration: none; }
   margin-bottom: 6px;
   color: var(--ink);
 }
+.field-optional { font-size: .72rem; font-weight: 500; color: var(--muted); text-transform: none; }
 .field input, .field select {
   width: 100%;
   border: 1px solid var(--border);
