@@ -12,11 +12,10 @@
 // manually" email to Jack this always used, so a failure here never means a
 // paid booking silently vanishes.
 //
-// Known gap, flagged rather than faked: there's no transactional email
-// service wired in yet to send the CUSTOMER their own confirmation.
-// formsubmit.co (used below for Jack's notifications) only forwards to one
-// pre-verified inbox, not arbitrary customer addresses - a real provider
-// (e.g. Resend) needs setting up for that piece.
+// Both Jack's internal booking notifications and the customer's own
+// confirmation email go through Resend (RESEND_API_KEY) - formsubmit.co was
+// tried first for Jack's notifications, but its Cloudflare bot-challenge
+// blocks server-to-server requests like this one.
 module.exports.config = { api: { bodyParser: false } };
 
 function buffer(req) {
@@ -28,12 +27,39 @@ function buffer(req) {
   });
 }
 
+// Sends Jack's internal booking notifications via Resend rather than
+// formsubmit.co. formsubmit.co's Cloudflare bot-challenge blocks server-to-
+// server requests like this one (no browser/referer), confirmed in
+// production (a 403 "Just a moment..." challenge page) - Resend has no such
+// barrier and its domain is already verified for this project.
 async function notifyJack(subject, fields) {
+  if (!process.env.RESEND_API_KEY) return;
+
+  const rows = Object.keys(fields).map(function (key) {
+    return (
+      '<tr><td style="padding: 8px 12px; border-top: 1px solid #e5ddc9; color: #6f6656; vertical-align: top;">' + key + '</td>' +
+      '<td style="padding: 8px 12px; border-top: 1px solid #e5ddc9;">' + String(fields[key] == null ? "" : fields[key]) + '</td></tr>'
+    );
+  }).join("");
+  const html =
+    '<div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; color: #201c14;">' +
+      '<h2 style="margin: 0 0 16px;">' + subject + '</h2>' +
+      '<table style="width: 100%; border-collapse: collapse;">' + rows + '</table>' +
+    '</div>';
+
   try {
-    const res = await fetch("https://formsubmit.co/ajax/info@365travel.co", {
+    const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(Object.assign({ _subject: subject }, fields)),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+      },
+      body: JSON.stringify({
+        from: "365 Travel Bookings <bookings@365travel.co>",
+        to: "info@365travel.co",
+        subject: subject,
+        html: html,
+      }),
     });
     if (!res.ok) {
       const body = await res.text().catch(function () { return ""; });
