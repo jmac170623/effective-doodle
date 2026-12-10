@@ -70,6 +70,25 @@
   .room-more { margin-bottom: 14px; }
   .room-more .room-facilities { margin-bottom: 10px; }
   .room-summary { color: var(--muted); font-size: .88rem; line-height: 1.55; margin: 0; }
+
+  .room-type { background: var(--cream-alt); border-radius: 18px; margin-bottom: 16px; overflow: hidden; }
+  .room-type-toggle {
+    display: flex; align-items: center; gap: 16px; width: 100%;
+    background: none; border: none; cursor: pointer; padding: 18px 22px; text-align: left;
+  }
+  .room-type-name { font-family: var(--font-head); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+  .room-type-count { font-size: .78rem; color: var(--muted); margin-left: 8px; font-weight: 500; }
+  .room-type-price { display: flex; align-items: baseline; gap: 4px; margin-left: auto; margin-right: 4px; white-space: nowrap; }
+  .room-type-price .price-label { font-size: .7rem; text-transform: uppercase; color: var(--muted); }
+  .room-type-chevron { color: var(--gold-dark); font-size: 1.1rem; flex-shrink: 0; transition: transform .2s ease; }
+  .room-type-toggle.expanded .room-type-chevron { transform: rotate(180deg); }
+  .room-type-body { padding: 0 22px 20px; }
+  .room-type-body .room-card { background: #fff; }
+  .room-variant-label { font-family: var(--font-head); font-weight: 700; font-size: .95rem; color: var(--ink); margin-bottom: 4px; }
+  @media (max-width: 600px) {
+    .room-type-toggle { flex-wrap: wrap; }
+    .room-type-price { margin-left: 0; }
+  }
   @media (max-width: 480px) {
     .rate-row { flex-direction: column; align-items: stretch; gap: 10px; }
     .rate-row .btn { width: 100%; text-align: center; }
@@ -489,6 +508,17 @@ function renderHotelExtra(data) {
     return String(s || "").replace(/\s*\([^)]*\)/g, "").trim();
   }
 
+  // Providers often list what's really the same room type multiple times
+  // with only a parenthetical sub-detail differing, e.g. "Standard Double
+  // room (shared bathroom)" vs "Standard Double room (full double bed)".
+  // Pulls out just the differing bit(s) to use as a sub-label once those
+  // variants are grouped under one "Standard Double room" dropdown.
+  function roomVariantLabel(room) {
+    var parts = (String(room.name || "").match(/\(([^)]+)\)/g) || [])
+      .map(function (p) { return p.slice(1, -1); });
+    return parts.join(" · ");
+  }
+
   function humanizeFacility(s) {
     var key = String(s || "").toLowerCase();
     if (FACILITY_OVERRIDES[key]) return FACILITY_OVERRIDES[key];
@@ -524,7 +554,7 @@ function renderHotelExtra(data) {
     return sentence;
   }
 
-  function roomCardHtml(room, photos, index, paymentsEnabled) {
+  function roomCardHtml(room, photos, index, paymentsEnabled, variantLabel) {
     var displayName = stripParens(room.name) || room.name;
     var extraPhotos = photos.slice(1);
     var lightboxPhotos = photos.map(function (p) { return { full: p.full, label: p.label || "" }; });
@@ -585,7 +615,9 @@ function renderHotelExtra(data) {
       '<article class="room-card">' +
         photoHtml +
         '<div class="room-info">' +
-          '<h3>' + escapeHtml(displayName) + '</h3>' +
+          (variantLabel
+            ? '<h4 class="room-variant-label">' + escapeHtml(variantLabel) + '</h4>'
+            : '<h3>' + escapeHtml(displayName) + '</h3>') +
           (room.beds ? '<p class="muted">' + escapeHtml(room.beds) + '</p>' : '') +
           facilitiesHtml +
           '<button type="button" class="section-toggle room-toggle" data-target="roomMore' + index + '">Room details</button>' +
@@ -616,11 +648,51 @@ function renderHotelExtra(data) {
     // distinct picture. Only attach photos when there's enough to actually
     // tell rooms apart; otherwise rely on the hotel's main gallery instead.
     var hasEnoughPhotosToDifferentiate = photoPool.length >= rooms.length;
-    var html = rooms.map(function (room, i) {
-      var photos = hasEnoughPhotosToDifferentiate ? roomPhotos(photoPool, i) : [];
-      return roomCardHtml(room, photos, i, paymentsEnabled);
+
+    // Providers often list what's really one room type several times over,
+    // once per rate plan or bathroom/bed configuration, e.g. two separate
+    // "Standard Double room" entries differing only in "(shared bathroom)".
+    // Grouping by the name with those parenthetical bits stripped means the
+    // room list is one dropdown per type, not one full card per rate plan.
+    var groupOrder = [];
+    var groups = {};
+    rooms.forEach(function (room, i) {
+      var key = stripParens(room.name) || room.name;
+      if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
+      groups[key].push(i);
+    });
+
+    var html = groupOrder.map(function (key, groupIndex) {
+      var indices = groups[key];
+      var minRate = Math.min.apply(null, indices.reduce(function (acc, i) {
+        return acc.concat(rooms[i].rates.map(function (r) { return r.totalRate; }));
+      }, []));
+      var variantsHtml = indices.map(function (i) {
+        var photos = hasEnoughPhotosToDifferentiate ? roomPhotos(photoPool, i) : [];
+        var label = indices.length > 1 ? roomVariantLabel(rooms[i]) : "";
+        return roomCardHtml(rooms[i], photos, i, paymentsEnabled, label);
+      }).join("");
+
+      return '<div class="room-type">' +
+        '<button type="button" class="room-type-toggle" data-target="roomType' + groupIndex + '">' +
+          '<span class="room-type-name">' + escapeHtml(key) +
+            (indices.length > 1 ? '<span class="room-type-count">' + indices.length + ' options</span>' : '') +
+          '</span>' +
+          '<span class="room-type-price"><span class="price-label">From</span>' + formatPrice(minRate) + '</span>' +
+          '<span class="room-type-chevron" aria-hidden="true">&#9662;</span>' +
+        '</button>' +
+        '<div class="room-type-body" id="roomType' + groupIndex + '" hidden>' + variantsHtml + '</div>' +
+      '</div>';
     }).join("");
     document.getElementById("roomsBody").innerHTML = html;
+
+    document.querySelectorAll(".room-type-toggle").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var panel = document.getElementById(btn.getAttribute("data-target"));
+        panel.hidden = !panel.hidden;
+        btn.classList.toggle("expanded", !panel.hidden);
+      });
+    });
 
     document.querySelectorAll(".room-toggle").forEach(function (btn) {
       btn.addEventListener("click", function () {
