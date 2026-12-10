@@ -897,6 +897,7 @@ input.text-hidden { color: transparent; }
   color: var(--text);
   font-size: 1rem;
   border-radius: 999px;
+  background: var(--cream);
 }
 .destination-display.visible { display: flex; }
 
