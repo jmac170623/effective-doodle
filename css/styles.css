@@ -547,6 +547,8 @@ a.dest-card { display: block; color: inherit; text-decoration: none; }
 .photo-5 { background: linear-gradient(135deg, #1c3d52, #35708f); }
 .photo-6 { background: linear-gradient(135deg, #402c2c, #6e4646); }
 .dest-badge {
+  position: relative;
+  z-index: 1;
   background: rgba(255,255,255,.94);
   color: var(--ink);
   font-size: .66rem;
