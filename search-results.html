@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204a">
+<link rel="stylesheet" href="css/styles.css?v=20261210a">
 <style>
   .results-head { margin-bottom: 28px; }
   .results-head .muted { margin-top: 6px; }
@@ -342,7 +342,7 @@ function sidebarHtml(facets) {
     '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
       '<div class="price-inputs">' +
         '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMinPrice" placeholder="Min" value="' + escapeHtml(filterState.minPrice) + '"></div>' +
-        '<span class="price-sep">&ndash;</span>' +
+        '<span class="price-sep">to</span>' +
         '<div class="price-input-wrap"><span class="price-currency">' + currency.symbol + '</span><input type="number" min="0" id="filterMaxPrice" placeholder="Max" value="' + escapeHtml(filterState.maxPrice) + '"></div>' +
       '</div>' +
     '</div>' +

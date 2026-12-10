@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204a">
+<link rel="stylesheet" href="css/styles.css?v=20261210a">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -114,12 +114,11 @@
     </div>
     <div class="container hero-inner-stack" id="search">
       <div class="hero-copy-center">
-        <span class="eyebrow">Stays &amp; tailor-made trips</span>
+        <span class="eyebrow">Hotel stays worldwide</span>
         <h1 id="heroHeadline">Your next stay,<br>planned around you.</h1>
         <p class="lead" id="heroLead">
-          Search thousands of stays worldwide, or ask our team to put the trip together for you.
+          Search thousands of real hotel stays worldwide and book securely in minutes.
         </p>
-        <a href="#contact" class="hero-plan-link">Prefer a tailored trip? Tell us what you want &rarr;</a>
       </div>
 
       <div class="search-widget">
@@ -187,33 +186,13 @@
     </div>
   </section>
 
-  <!-- About / Testimonials -->
-  <section class="section" id="about">
-    <div class="container about-grid">
-      <div class="about-copy reveal">
-        <span class="eyebrow">About us</span>
-        <h2>Travel booking with a real person behind it</h2>
-        <p>
-          365 Travel brings together hotel stays worldwide, with a
-          real travel adviser behind every booking and secure card
-          payment today &mdash; stablecoin support is on the way.
-        </p>
-        <ul class="about-points">
-          <li><strong>One search, real results:</strong> live pricing across thousands of stays.</li>
-          <li><strong>Real people, always reachable:</strong> support available 365 days a year.</li>
-          <li><strong>Pay your way:</strong> card today, crypto coming soon.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <!-- Crypto payments -->
   <section class="section crypto-section" id="crypto">
     <div class="container">
       <div class="section-head reveal">
         <span class="eyebrow">Payments</span>
         <h2>Your money's good here.</h2>
-        <p class="section-sub">Pay securely by card today. Stablecoin payments (USDT and USD Coin) are coming soon &mdash; get in touch if you'd like to be notified when they go live.</p>
+        <p class="section-sub">Pay securely by card today. Stablecoin payments (USDT and USD Coin) are coming soon, so get in touch if you'd like to be notified when they go live.</p>
       </div>
 
       <div class="payment-options reveal">
@@ -288,7 +267,7 @@
   <section class="cta-banner">
     <div class="container cta-banner-inner reveal">
       <h2>Your next trip is one search away.</h2>
-      <p>Hotel stays worldwide. Pay with card &mdash; crypto coming soon.</p>
+      <p>Hotel stays worldwide. Pay with card, crypto coming soon.</p>
       <a href="#search" class="btn btn-light btn-badge"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>Start Searching</a>
     </div>
   </section>
@@ -368,7 +347,7 @@
         <img src="assets/logo-mark.svg" alt="" class="logo-mark">
         <span class="logo-text">Travel<em>.co</em></span>
       </a>
-      <p class="muted">Hotel stays worldwide. Pay with card &mdash; crypto coming soon.</p>
+      <p class="muted">Hotel stays worldwide. Pay with card, crypto coming soon.</p>
     </div>
 
     <div class="footer-col">
@@ -383,7 +362,6 @@
       <ul>
         <li><a href="#crypto">Payment options</a></li>
         <li><a href="#faq">FAQ</a></li>
-        <li><a href="#about">About us</a></li>
         <li><a href="#contact">Contact</a></li>
         <li><a href="#">Careers</a></li>
       </ul>
@@ -419,7 +397,7 @@
   <a href="#search" class="btn btn-primary btn-block btn-badge"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>Search Stays</a>
 </div>
 
-<script src="js/script.js?v=20261204a"></script>
+<script src="js/script.js?v=20261210a"></script>
 <script>
 (function () {
   var API_BASE = "https://api.365travel.co";
@@ -460,13 +438,13 @@
     .then(function (data) {
       var hotels = data.hotels || [];
       if (!hotels.length) {
-        grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable &mdash; try searching above.</p>';
+        grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable, so please try searching above.</p>';
         return;
       }
       grid.innerHTML = hotels.map(cardHtml).join("");
     })
     .catch(function () {
-      grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable &mdash; try searching above.</p>';
+      grid.innerHTML = '<p class="muted">Live availability is temporarily unavailable, so please try searching above.</p>';
     });
 })();
 </script>

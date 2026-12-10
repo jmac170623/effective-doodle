@@ -49,6 +49,56 @@ function splitName(fullName) {
   return { first: first, last: last };
 }
 
+function formatDateLong(iso) {
+  const d = new Date(iso + "T00:00:00Z");
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+// No-op until Jack sends a Resend API key - see the file-level comment above.
+// Built ahead of time so wiring it in later is just setting the env var.
+async function sendCustomerConfirmationEmail(details) {
+  if (!process.env.RESEND_API_KEY) return;
+
+  const html =
+    '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #201c14;">' +
+      '<div style="background: #14181f; padding: 28px 32px; border-radius: 12px 12px 0 0;">' +
+        '<span style="color: #b6904f; font-size: 1.3rem; font-weight: bold;">365 Travel</span>' +
+      '</div>' +
+      '<div style="background: #f8f5ef; padding: 32px; border-radius: 0 0 12px 12px; border: 1px solid #e5ddc9; border-top: none;">' +
+        '<h1 style="font-size: 1.4rem; margin: 0 0 8px;">Your booking is confirmed</h1>' +
+        '<p style="color: #6f6656; margin: 0 0 24px;">Booking reference: <strong>' + details.bookingId + '</strong></p>' +
+        '<table style="width: 100%; border-collapse: collapse;">' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Hotel</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + details.hotelName + '</td></tr>' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Room</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + details.roomName + '</td></tr>' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Check-in</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + formatDateLong(details.checkIn) + '</td></tr>' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Check-out</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + formatDateLong(details.checkOut) + '</td></tr>' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Guests</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + details.guestsLabel + '</td></tr>' +
+          '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Amount paid</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right; font-weight: bold;">' + details.amountPaid + '</td></tr>' +
+        '</table>' +
+        '<p style="margin-top: 28px; color: #6f6656; font-size: .9rem;">Need help with this booking? Just reply to this email, or reach us at info@365travel.co.</p>' +
+      '</div>' +
+    '</div>';
+
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+      },
+      body: JSON.stringify({
+        from: "365 Travel <bookings@365travel.co>",
+        to: details.to,
+        subject: "Your booking is confirmed: " + details.hotelName,
+        html: html,
+      }),
+    });
+  } catch (err) {
+    console.error("sendCustomerConfirmationEmail failed: " + (err && err.message));
+  }
+}
+
 async function bookWithZentrumHub(session, m) {
   const apiKey = process.env.ZENTRUMHUB_API_KEY;
   const accountId = process.env.ZENTRUMHUB_ACCOUNT_ID;
@@ -196,17 +246,24 @@ module.exports = async function handler(req, res) {
     }
 
     if (result.success) {
-      // TODO: send the customer their own confirmation once a transactional
-      // email provider is wired in (see the file-level comment above) -
-      // until then Jack needs to forward this on himself.
-      await notifyJack("Booked automatically - " + (m.hotelName || ""), {
+      const emailSent = Boolean(process.env.RESEND_API_KEY) && Boolean(customerEmail);
+      if (emailSent) {
+        await sendCustomerConfirmationEmail({
+          to: customerEmail, hotelName: m.hotelName || "", roomName: m.roomName || "",
+          checkIn: m.checkIn || "", checkOut: m.checkOut || "", guestsLabel: m.guestsLabel || "",
+          amountPaid: amountPaid, bookingId: result.bookingId,
+        });
+      }
+      await notifyJack("Booked automatically: " + (m.hotelName || ""), {
         hotel: m.hotelName || "", room: m.roomName || "", destination: m.destination || "",
         checkIn: m.checkIn || "", checkOut: m.checkOut || "", guests: m.guestsLabel || "",
         amountPaid: amountPaid, bookingId: result.bookingId, customerEmail: customerEmail,
-        note: "Booked automatically via ZentrumHub. The customer hasn't been emailed yet - that piece needs a transactional email service that isn't set up - so please forward this confirmation to them directly for now.",
+        note: emailSent
+          ? "Booked automatically via ZentrumHub, and the customer has already been emailed their confirmation."
+          : "Booked automatically via ZentrumHub. The customer hasn't been emailed yet, since no transactional email service is set up. Please forward this confirmation to them directly for now.",
       });
     } else {
-      await notifyJack("PAID BOOKING - please confirm with the hotel", {
+      await notifyJack("Paid booking needs manual confirmation with the hotel", {
         hotel: m.hotelName || "", room: m.roomName || "", destination: m.destination || "",
         checkIn: m.checkIn || "", checkOut: m.checkOut || "", guests: m.guestsLabel || "",
         amountPaid: amountPaid, stripeSessionId: session.id, customerEmail: customerEmail,
