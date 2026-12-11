@@ -59,6 +59,15 @@
   .guest-modal-card h2 { margin-bottom: 6px; font-size: 1.35rem; }
   .guest-field-row label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
   .guest-modal-card p.muted { margin-bottom: 18px; }
+  .review-summary { margin: 16px 0 20px; padding: 16px 18px; background: var(--cream-alt); border-radius: var(--radius); font-size: .9rem; }
+  .review-summary div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+  .review-summary div + div { border-top: 1px solid var(--border); }
+  .review-summary dt { color: var(--muted); }
+  .review-summary dd { margin: 0; text-align: right; color: var(--ink); font-weight: 500; }
+  .review-summary div:last-child dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .review-subhead { font-size: 1rem; margin: 0 0 6px; }
+  .review-secure { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--muted); margin: 4px 0 0; }
+  .review-secure svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--gold-dark); stroke-width: 1.8; margin-top: 1px; }
   .guest-field-group { margin-bottom: 16px; }
   .guest-field-group-label { font-size: .82rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
   .guest-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -242,12 +251,20 @@
 
 <div class="guest-modal" id="guestModal" hidden>
   <div class="guest-modal-card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
-    <h2 id="guestModalTitle">Who's staying?</h2>
+    <h2 id="guestModalTitle">Review your booking</h2>
+    <dl class="review-summary" id="reviewSummary"></dl>
+    <div id="guestSection" hidden>
+      <h3 class="review-subhead">Who's staying?</h3>
     <p class="muted">This room needs each guest's name to complete the booking. The lead guest's details come from the payment step next.</p>
     <form id="guestForm"></form>
+    </div>
+    <p class="review-secure">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      You'll enter your card on Stripe's secure checkout page. Nothing is charged until you confirm there.
+    </p>
     <div class="guest-modal-actions">
       <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
-      <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to payment</button>
+      <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to secure payment</button>
     </div>
     <p class="rate-pay-error" id="guestModalError" role="alert" hidden>Please fill in a first and last name for every guest.</p>
   </div>
@@ -635,6 +652,12 @@ function renderHotelExtra(data) {
     return sentence;
   }
 
+  function rateTerms(rate) {
+    if (rate.refundable && rate.freeCancellationUntil) return "Free cancellation until " + formatDate(rate.freeCancellationUntil.slice(0, 10));
+    if (rate.refundable) return "Free cancellation";
+    return "Non-refundable";
+  }
+
   function roomCardHtml(room, photos, index, paymentsEnabled, variantLabel) {
     var displayName = stripParens(room.name) || room.name;
     var extraPhotos = photos.slice(1);
@@ -670,7 +693,7 @@ function renderHotelExtra(data) {
           numOfAdults: occupancy.numOfAdults, childAges: occupancy.childAges
         };
         ctaHtml =
-          '<button type="button" class="btn btn-primary pay-btn" data-payload=\'' + escapeHtml(JSON.stringify(payload)) + '\'>Pay &amp; Book</button>' +
+          '<button type="button" class="btn btn-primary pay-btn" data-payload=\'' + escapeHtml(JSON.stringify(payload)) + '\' data-terms="' + escapeHtml(rateTerms(rate)) + '" data-total="' + escapeHtml(formatPrice(rate.totalRate)) + '">Pay &amp; Book</button>' +
           '<span class="rate-pay-error" role="alert" hidden>We couldn\'t open secure checkout, and you haven\'t been charged. Try again, or <a href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">book through our team</a>.</span>';
       } else {
         ctaHtml = '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>';
@@ -825,10 +848,28 @@ function renderHotelExtra(data) {
         });
     }
 
+    // Every Pay & Book goes through this review step first: what you're
+    // buying, the cancellation terms, the total, and where you'll pay.
     function openGuestModal(payload, btn, errorEl) {
+      var totalGuests = payload.numOfAdults + (payload.childAges || []).length;
+      var needsNames = payload.allGuestsInfoRequired && totalGuests > 1;
       var extraGuests = [];
-      for (var i = 0; i < payload.numOfAdults - 1; i++) extraGuests.push({ type: "Adult" });
-      (payload.childAges || []).forEach(function (age) { extraGuests.push({ type: "Child", age: age }); });
+      if (needsNames) {
+        for (var i = 0; i < payload.numOfAdults - 1; i++) extraGuests.push({ type: "Adult" });
+        (payload.childAges || []).forEach(function (age) { extraGuests.push({ type: "Child", age: age }); });
+      }
+      var rows = [
+        ["Hotel", payload.hotelName],
+        ["Room", payload.roomName],
+        ["Dates", formatDate(payload.checkIn) + " to " + formatDate(payload.checkOut) + (nights ? " (" + nights + (nights === 1 ? " night)" : " nights)") : "")],
+        ["Guests", payload.guestsLabel || (totalGuests + (totalGuests === 1 ? " guest" : " guests"))],
+        ["Cancellation", btn.getAttribute("data-terms")],
+        ["Total to pay", btn.getAttribute("data-total") + " (" + payload.currency + ")"]
+      ];
+      document.getElementById("reviewSummary").innerHTML = rows.map(function (r) {
+        return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
+      }).join("");
+      document.getElementById("guestSection").hidden = !needsNames;
 
       var adultNumber = 0;
       var childNumber = 0;
@@ -849,7 +890,7 @@ function renderHotelExtra(data) {
       guestModalError.hidden = true;
       guestModal.hidden = false;
       var firstInput = guestForm.querySelector("input");
-      if (firstInput) firstInput.focus();
+      (firstInput || document.getElementById("guestModalContinue")).focus();
     }
 
     function closeGuestModal() {
@@ -887,10 +928,13 @@ function renderHotelExtra(data) {
         return;
       }
 
-      var guests = activePayContext.extraGuests.map(function (g, i) {
-        return { type: g.type, age: g.age || null, firstname: byIndex[i].firstname, lastname: byIndex[i].lastname };
-      });
-      var payload = Object.assign({}, activePayContext.payload, { extraGuests: guests });
+      var payload = activePayContext.payload;
+      if (activePayContext.extraGuests.length) {
+        var guests = activePayContext.extraGuests.map(function (g, i) {
+          return { type: g.type, age: g.age || null, firstname: byIndex[i].firstname, lastname: byIndex[i].lastname };
+        });
+        payload = Object.assign({}, payload, { extraGuests: guests });
+      }
       guestModal.hidden = true;
       startCheckout(payload, activePayContext.btn, activePayContext.errorEl);
       activePayContext = null;
@@ -899,14 +943,7 @@ function renderHotelExtra(data) {
     document.querySelectorAll(".pay-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var payload = JSON.parse(btn.getAttribute("data-payload"));
-        var errorEl = btn.nextElementSibling;
-        var totalGuests = payload.numOfAdults + (payload.childAges || []).length;
-
-        if (payload.allGuestsInfoRequired && totalGuests > 1) {
-          openGuestModal(payload, btn, errorEl);
-        } else {
-          startCheckout(payload, btn, errorEl);
-        }
+        openGuestModal(payload, btn, btn.nextElementSibling);
       });
     });
   }
