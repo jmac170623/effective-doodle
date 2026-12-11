@@ -2,7 +2,7 @@
 
 > **Quiet concierge.** A warm, paper-toned booking site where the hotel photos and the price do the talking, one gold action leads every screen, and a serif headline says "premium" without shouting.
 
-Status: **proposed direction, not built yet.** The tokens below replace the ad-hoc values in `css/styles.css` once approved. Brand assets stay as they are: the 365 Travel logo, the ink / gold / cream palette, Fraunces + Inter, and all current copy.
+Status: **preview built on the local branch** (tokens and the main components). The tokens below replace the ad-hoc values in `css/styles.css`. Brand assets stay as they are: the 365 Travel logo, the ink / gold / cream palette, Fraunces + Inter, and all current copy.
 
 ---
 
@@ -30,13 +30,13 @@ What we deliberately **don't** take: Airbnb's cool grey canvas and coral, Raus's
 
 ## 2. Colour
 
-Light theme only (the site has no dark mode; the header, hero scrim and footer are ink surfaces within the light theme).
+Light theme only (the site has no dark mode; the hero scrim, the CTA banner and the footer are ink surfaces within the light theme).
 
 ### Neutrals
 
 | Token | Value | Role |
 |---|---|---|
-| `--ink` | `#14181f` | Headings, body text on light, dark surfaces (header, footer, hero scrim), secondary filled buttons. 16.4:1 on cream. |
+| `--ink` | `#14181f` | Headings, body text on light, dark surfaces (footer, CTA banner, hero scrim), secondary filled buttons. 16.4:1 on cream. |
 | `--ink-2` | `#1f2530` | Raised surface on ink (footer cards, dropdowns on dark). |
 | `--text` | `#201c14` | Long-form body text (warm near-black). |
 | `--muted` | `#6f6656` | Secondary text, helper text, metadata, "per night" lines. 5.2:1 on cream, 4.6:1 on cream-alt. |
@@ -156,15 +156,18 @@ All pill-shaped, Inter 500, 16px, min-height 48px (44px in dense rows), padding 
 Rules: one primary per surface. "View rooms" on result cards is Outline. No shimmer (`.btn-primary::after`), no glow, no lift.
 
 ### Search bar (the signature component)
-- Desktop: a single white panel, `--radius-md`, `--shadow-raised`, sitting over the bottom of the hero photo. Four fields in a row separated by 1px `--border` hairlines: Destination, Check-in, Check-out, Guests. Each field: `--text-xs` uppercase label in `--muted` above a 16px value in `--ink`. Gold pill "Search" at the right end.
+- Desktop: a single white panel, `--radius-md`, `--shadow-raised`, sitting over the hero photo. Four fields in a row: Destination, Check-in, Check-out, Guests. Each field: `--text-xs` uppercase label in `--muted` above a 48px input (`--radius-sm`, cream fill). Gold pill "Search" at the right end of the row.
 - Phone: the existing 2-column grid (destination and guests full width), same panel.
 - Errors: `--error` text under the field and a 1px `--error` border on that field only.
 
 ### Inputs and selects
 Height 48px, `--white` fill on light (or `--cream-alt` inside white panels), 1px `--border`, `--radius-sm`. Focus: border `--ink` plus the focus ring. Placeholder `--muted`.
 
-### Hotel result card
-Photo on top (4:3, `--radius-md`, no border), then: hotel name in Inter 600 `--text-lg`; stars in `--gold-dark`; area in `--text-sm` `--muted`; a hairline; **total price** in Inter 600 `--text-xl` with "total · N nights" and "£Y per night" in `--text-sm` `--muted`; Outline "View rooms" button. Badges (e.g. "Free cancellation") are pill chips with a 10% status tint.
+### Hotel result row (search results)
+A white row, `--radius-md`, 1px `--border`, no shadow, no lift (border darkens to `--muted` on hover). Photo on the left (on top on phones), then hotel name and tags, then a price column: **total** in Inter 600 `--text-xl` (tabular figures), "total" and "£Y per night · N nights" in `--text-sm` `--muted`, and an Outline "View rooms" button. Tags (e.g. "Free cancellation") are pill chips with a 10% status tint.
+
+### Destination / popular-hotel card (homepage)
+The photo is the card: `--radius-md`, no border or shadow; on hover the photo scales to 1.03. Name in Inter 600 `--text-lg` and place in `--text-sm` `--muted` sit on the canvas below.
 
 ### Rate card (hotel detail)
 White surface, `--radius-md`, 1px `--border`. Room name (Inter 600), board and cancellation terms with status colour, bold total, per-night line, primary button. The cheapest room stays expanded.
@@ -173,10 +176,10 @@ White surface, `--radius-md`, 1px `--border`. Room name (Inter 600), board and c
 White, `--radius-md`, `--shadow-overlay`, 32px padding, ink scrim at 60%. Sticky action bar on phones (as built).
 
 ### Navigation
-Ink header, 72px, logo left, links in Inter 500 `--text-sm` white at 80% opacity (100% on hover/current with a 2px `--gold-light` underline). The header "Search" CTA appears only after the search panel scrolls out (as built), as a gold pill.
+Cream header (as today), 72px, sticky, 1px `--border` bottom edge. Logo left, links in Inter 500 `--text-sm` `--ink` with a 1px `--gold-dark` underline on hover/current. The header "Search" CTA appears only after the search panel scrolls out, as a gold pill.
 
 ### Footer
-Ink surface, 4 link columns, column headings `--text-xs` uppercase in `--gold-light`, links `--text-sm` in `--muted-on-ink`. Newsletter input on `--ink-2`.
+Ink surface, link columns, column headings `--text-xs` uppercase in `--gold-light`, links `--text-sm` in `--muted-on-ink`. Newsletter input on `--ink-2`.
 
 ### Eyebrows
 `--text-xs` uppercase in `--gold-dark` (on light) or `--gold-light` (on ink). Kept as a brand choice but limited to **one per section**, and not above the hero headline and the search bar at the same time.
@@ -189,7 +192,6 @@ Ink surface, 4 link columns, column headings `--text-xs` uppercase in `--gold-li
 - Hero: one full-bleed photograph with the ink scrim for legibility. No carousels.
 - Destination tiles: photo with the city name set on a bottom ink scrim, Inter 600 white.
 - **Icons:** one outlined set at 1.5px stroke (Lucide-style), 20px in UI, 24px in USP tiles, coloured `--ink` on light and `--gold-light` on ink. No emoji, no filled icon mixes, no icon in a coloured circle.
-- Marquee/ticker of destinations stays, set in `--text-sm` `--muted`.
 
 ---
 
@@ -197,7 +199,7 @@ Ink surface, 4 link columns, column headings `--text-xs` uppercase in `--gold-li
 
 - 150–200ms `ease-out` for hover and focus. 250ms for dialogs opening.
 - `.reveal`: transform-only, 12px rise (as built). Everything is disabled under `prefers-reduced-motion`.
-- No parallax, no shimmer, no auto-playing animation besides the marquee (which pauses on hover and under reduced motion).
+- No parallax, no shimmer, no auto-playing animation. (Long labels that scroll on hover stay, and are off under reduced motion.)
 
 ---
 

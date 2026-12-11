@@ -12,15 +12,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261211a">
+<link rel="stylesheet" href="css/styles.css?v=20261211b">
 <style>
   .hotel-head { margin-bottom: 28px; }
   .room-card {
-    background: #fff; border-radius: 18px; box-shadow: var(--shadow);
+    background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border);
     padding: 22px 24px; margin-bottom: 18px; display: flex; gap: 20px;
   }
   .room-photo-wrap { width: 160px; flex-shrink: 0; }
-  .room-photo { width: 160px; height: 120px; border-radius: 14px; overflow: hidden; }
+  .room-photo { width: 160px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; }
   .room-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .room-gallery-toggle { display: block; margin-top: 8px; font-size: .78rem; }
   .lightbox {
@@ -53,7 +53,7 @@
   }
   .guest-modal[hidden] { display: none; }
   .guest-modal-card {
-    background: #fff; border-radius: 18px; padding: 28px; max-width: 480px; width: 100%;
+    background: #fff; border-radius: var(--radius-md); padding: 28px; max-width: 480px; width: 100%;
     max-height: 85vh; overflow-y: auto;
   }
   .guest-modal-card h2 { margin-bottom: 6px; font-size: 1.35rem; }
@@ -64,12 +64,12 @@
   .review-summary div + div { border-top: 1px solid var(--border); }
   .review-summary dt { color: var(--muted); }
   .review-summary dd { margin: 0; text-align: right; color: var(--ink); font-weight: 500; }
-  .review-summary div:last-child dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .review-summary div:last-child dd { font-weight: 600; font-variant-numeric: tabular-nums; }
   .review-subhead { font-size: 1rem; margin: 0 0 6px; }
   .review-secure { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--muted); margin: 4px 0 0; }
   .review-secure svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--gold-dark); stroke-width: 1.8; margin-top: 1px; }
   .guest-field-group { margin-bottom: 16px; }
-  .guest-field-group-label { font-size: .82rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .guest-field-group-label { font-size: .82rem; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
   .guest-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .guest-field-row .field { margin-bottom: 0; min-width: 0; }
   /* Actions stay pinned to the bottom of the card while the summary scrolls. */
@@ -106,21 +106,21 @@
     margin-left: auto; display: grid; justify-items: end; gap: 1px;
     text-transform: none; letter-spacing: 0; color: var(--ink);
   }
-  .rate-price .price-amount { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rate-price .price-amount { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .rate-price .price-per-night { font-size: .78rem; color: var(--muted); font-weight: 500; }
   .hotel-stars { color: var(--gold-dark); letter-spacing: .08em; }
-  .rate-pay-error { font-size: .78rem; color: #c0392b; }
+  .rate-pay-error { font-size: var(--text-sm); color: var(--error); }
   .room-toggle { display: inline-block; margin: 8px 0 14px; }
   .room-more { margin-bottom: 14px; }
   .room-more .room-facilities { margin-bottom: 10px; }
   .room-summary { color: var(--muted); font-size: .88rem; line-height: 1.55; margin: 0; }
 
-  .room-type { background: var(--cream-alt); border-radius: 18px; margin-bottom: 16px; overflow: hidden; }
+  .room-type { background: var(--cream-alt); border-radius: var(--radius-md); margin-bottom: 16px; overflow: hidden; }
   .room-type-toggle {
     display: flex; align-items: center; gap: 16px; width: 100%;
     background: none; border: none; cursor: pointer; padding: 18px 22px; text-align: left;
   }
-  .room-type-name { font-family: var(--font-head); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+  .room-type-name { font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; color: var(--ink); }
   .room-type-count { font-size: .78rem; color: var(--muted); margin-left: 8px; font-weight: 500; }
   .room-type-price { display: flex; align-items: baseline; gap: 4px; margin-left: auto; margin-right: 4px; white-space: nowrap; }
   .room-type-price .price-label { font-size: .7rem; text-transform: uppercase; color: var(--muted); }
@@ -128,7 +128,7 @@
   .room-type-toggle.expanded .room-type-chevron { transform: rotate(180deg); }
   .room-type-body { padding: 0 22px 20px; }
   .room-type-body .room-card { background: #fff; }
-  .room-variant-label { font-family: var(--font-head); font-weight: 700; font-size: .95rem; color: var(--ink); margin-bottom: 4px; }
+  .room-variant-label { font-family: var(--font-head); font-weight: 600; font-size: .95rem; color: var(--ink); margin-bottom: 4px; }
   @media (max-width: 600px) {
     .room-type-toggle { flex-wrap: wrap; }
     .room-type-price { margin-left: 0; }
@@ -160,7 +160,7 @@
   .gallery-thumbs a:hover img { transform: scale(1.08); }
   .gallery-more {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(20,24,31,.55); color: #fff; font-weight: 700; font-size: 1.05rem;
+    background: rgba(20,24,31,.55); color: #fff; font-weight: 600; font-size: 1.05rem;
   }
   .hotel-section h2 { font-size: 1.3rem; margin-bottom: 14px; }
   .hotel-section { margin-bottom: 32px; }
@@ -180,7 +180,7 @@
     border-radius: 50%; background: var(--gold-dark);
   }
   .section-toggle {
-    margin-top: 6px; font-size: .85rem; font-weight: 700; color: var(--gold-dark);
+    margin-top: 6px; font-size: .85rem; font-weight: 600; color: var(--gold-dark);
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
   }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -199,7 +199,7 @@
   .policy-toggle {
     display: flex; align-items: center; justify-content: space-between; width: 100%;
     background: none; border: none; cursor: pointer; padding: 14px 18px; text-align: left;
-    font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 700;
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600;
   }
   .policy-toggle::after { content: "+"; font-size: 1.1rem; color: var(--gold-dark); font-weight: 400; }
   .policy-toggle.expanded::after { content: "\2212"; }
