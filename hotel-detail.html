@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261210f">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=20261211a">
 <style>
   .hotel-head { margin-bottom: 28px; }
   .room-card {
@@ -56,7 +56,8 @@
     background: #fff; border-radius: 18px; padding: 28px; max-width: 480px; width: 100%;
     max-height: 85vh; overflow-y: auto;
   }
-  .guest-modal-card h3 { margin-bottom: 6px; }
+  .guest-modal-card h2 { margin-bottom: 6px; font-size: 1.35rem; }
+  .guest-field-row label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
   .guest-modal-card p.muted { margin-bottom: 18px; }
   .guest-field-group { margin-bottom: 16px; }
   .guest-field-group-label { font-size: .82rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
@@ -82,6 +83,13 @@
   }
   .rate-row:first-of-type { border-top: none; }
   .rate-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rate-price {
+    margin-left: auto; display: grid; justify-items: end; gap: 1px;
+    text-transform: none; letter-spacing: 0; color: var(--ink);
+  }
+  .rate-price .price-amount { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rate-price .price-per-night { font-size: .78rem; color: var(--muted); font-weight: 500; }
+  .hotel-stars { color: var(--gold-dark); letter-spacing: .08em; }
   .rate-pay-error { font-size: .78rem; color: #c0392b; }
   .room-toggle { display: inline-block; margin: 8px 0 14px; }
   .room-more { margin-bottom: 14px; }
@@ -108,6 +116,7 @@
   }
   @media (max-width: 480px) {
     .rate-row { flex-direction: column; align-items: stretch; gap: 10px; }
+    .rate-price { margin-left: 0; justify-items: start; }
     .rate-row .btn { width: 100%; text-align: center; }
   }
 
@@ -223,24 +232,24 @@
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox" hidden>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo gallery" hidden>
   <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
   <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Previous photo">&#8249;</button>
-  <img class="lightbox-img" id="lightboxImg" src="" alt="">
+  <img class="lightbox-img" id="lightboxImg" alt="">
   <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Next photo">&#8250;</button>
   <span class="lightbox-counter" id="lightboxCounter"></span>
 </div>
 
 <div class="guest-modal" id="guestModal" hidden>
-  <div class="guest-modal-card">
-    <h3>Who's staying?</h3>
+  <div class="guest-modal-card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
+    <h2 id="guestModalTitle">Who's staying?</h2>
     <p class="muted">This room needs each guest's name to complete the booking. The lead guest's details come from the payment step next.</p>
     <form id="guestForm"></form>
     <div class="guest-modal-actions">
       <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
       <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to payment</button>
     </div>
-    <p class="rate-pay-error muted" id="guestModalError" hidden>Please fill in a name for every guest.</p>
+    <p class="rate-pay-error" id="guestModalError" role="alert" hidden>Please fill in a first and last name for every guest.</p>
   </div>
 </div>
 
@@ -282,9 +291,18 @@ function escapeHtml(s) {
   });
 }
 
-function renderState(title, message) {
+function renderState(title, message, action) {
   document.getElementById("roomsBody").innerHTML =
-    '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) + '</p></div>';
+    '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) + '</p>' +
+    (action ? '<p><a href="' + escapeHtml(action.href) + '" class="btn btn-primary">' + escapeHtml(action.label) + '</a></p>' : '') +
+    '</div>';
+}
+
+// Stay length in nights, so totals can be shown alongside a per-night figure.
+function nightsBetween(checkIn, checkOut) {
+  var a = new Date(checkIn + "T00:00:00"), b = new Date(checkOut + "T00:00:00");
+  var n = Math.round((b - a) / 86400000);
+  return n > 0 ? n : 0;
 }
 
 var lightboxPhotos = [];
@@ -300,15 +318,21 @@ function updateLightbox() {
   document.getElementById("lightboxNext").hidden = !multi;
 }
 
+var lightboxReturnFocus = null;
+
 function openLightbox(photos, startIndex) {
   lightboxPhotos = photos;
   lightboxIndex = startIndex || 0;
   updateLightbox();
+  lightboxReturnFocus = document.activeElement;
   document.getElementById("lightbox").hidden = false;
+  document.getElementById("lightboxClose").focus();
 }
 
 function closeLightbox() {
   document.getElementById("lightbox").hidden = true;
+  if (lightboxReturnFocus && lightboxReturnFocus.focus) lightboxReturnFocus.focus();
+  lightboxReturnFocus = null;
 }
 
 function lightboxStep(delta) {
@@ -426,11 +450,11 @@ function renderHotelExtra(data) {
         var chipHtml = function (f) { return '<span class="amenity-chip">' + escapeHtml(f) + '</span>'; };
         var bodyHtml = '<div class="amenities-grid">' +
           visible.map(chipHtml).join("") +
-          (rest.length ? '<button type="button" class="amenity-chip amenity-more-toggle" data-target="amenityMore' + i + '" data-more-count="' + rest.length + '">+' + rest.length + ' more</button>' : "") +
+          (rest.length ? '<button type="button" class="amenity-chip amenity-more-toggle" data-target="amenityMore' + i + '" data-more-count="' + rest.length + '" aria-expanded="false" aria-controls="amenityMore' + i + '">+' + rest.length + ' more</button>' : "") +
         '</div>' +
         (rest.length ? '<div class="amenities-grid" id="amenityMore' + i + '" hidden>' + rest.map(chipHtml).join("") + '</div>' : "");
         return '<div class="policy-note">' +
-          '<button type="button" class="policy-toggle" data-target="amenityBody' + i + '">View ' + escapeHtml(group.category) + '</button>' +
+          '<button type="button" class="policy-toggle" data-target="amenityBody' + i + '" aria-expanded="false" aria-controls="amenityBody' + i + '">View ' + escapeHtml(group.category) + '</button>' +
           '<div class="policy-body" id="amenityBody' + i + '" hidden>' + bodyHtml + '</div>' +
         '</div>';
       }).join("") +
@@ -447,7 +471,7 @@ function renderHotelExtra(data) {
           ? '<ul class="about-list">' + lines.map(function (l) { return '<li>' + escapeHtml(l) + '</li>'; }).join("") + '</ul>'
           : '<p>' + escapeHtml(lines[0] || "") + '</p>';
         return '<div class="policy-note">' +
-          '<button type="button" class="policy-toggle" data-target="policyBody' + i + '">View ' + escapeHtml(label) + '</button>' +
+          '<button type="button" class="policy-toggle" data-target="policyBody' + i + '" aria-expanded="false" aria-controls="policyBody' + i + '">View ' + escapeHtml(label) + '</button>' +
           '<div class="policy-body" id="policyBody' + i + '" hidden>' + bodyHtml + '</div>' +
         '</div>';
       }).join("") +
@@ -474,6 +498,7 @@ function renderHotelExtra(data) {
       aboutToggle.addEventListener("click", function () {
         var expanded = aboutText.classList.toggle("expanded");
         aboutToggle.textContent = expanded ? "Show less" : "Read more";
+        aboutToggle.setAttribute("aria-expanded", String(expanded));
       });
     }
 
@@ -483,6 +508,7 @@ function renderHotelExtra(data) {
         var expanded = panel.hidden;
         panel.hidden = !expanded;
         btn.classList.toggle("expanded", expanded);
+        btn.setAttribute("aria-expanded", String(expanded));
         btn.textContent = (expanded ? "Hide " : "View ") + btn.textContent.replace(/^(View |Hide )/, "");
       });
     });
@@ -494,6 +520,7 @@ function renderHotelExtra(data) {
         var expanded = panel.hidden;
         panel.hidden = !expanded;
         btn.textContent = expanded ? "Show less" : ("+" + moreCount + " more");
+        btn.setAttribute("aria-expanded", String(expanded));
       });
     });
   }
@@ -518,16 +545,29 @@ function renderHotelExtra(data) {
     return { numOfAdults: 2, childAges: [] };
   })();
 
+  var starRating = parseFloat(params.get("stars")) || 0;
+  var nights = nightsBetween(checkIn, checkOut);
+
+  // Carry the guest mix and any filters/sort back, so returning to results
+  // re-runs the same search instead of quietly resetting it.
   var backParams = new URLSearchParams({ destination: destination, checkIn: checkIn, checkOut: checkOut, guestsLabel: guestsLabel });
-  document.getElementById("backLink").href = "search-results.html?" + backParams.toString();
+  if (params.get("occupancies")) backParams.set("occupancies", params.get("occupancies"));
+  if (params.get("view")) backParams.set("view", params.get("view"));
+  var backHref = "search-results.html?" + backParams.toString();
+  document.getElementById("backLink").href = backHref;
 
   document.title = name + " | 365 Travel";
   document.getElementById("hotelName").textContent = name;
-  document.getElementById("hotelSubtitle").textContent =
-    destination + (checkIn ? " · " + formatDate(checkIn) + " to " + formatDate(checkOut) : "") + (guestsLabel ? " · " + guestsLabel : "");
+  document.getElementById("hotelSubtitle").innerHTML =
+    (starRating ? '<span class="hotel-stars" aria-label="' + starRating + ' star hotel">' + Array(Math.round(starRating) + 1).join("&#9733;") + '</span> ' : '') +
+    escapeHtml(destination + (checkIn ? " · " + formatDate(checkIn) + " to " + formatDate(checkOut) : "") +
+      (nights ? " (" + nights + (nights === 1 ? " night)" : " nights)") : "") + (guestsLabel ? " · " + guestsLabel : ""));
 
   if (!hotelId || !token) {
-    renderState("This search has expired", "Please go back to search results and try again.");
+    var retry = destination && checkIn && checkOut
+      ? { href: backHref, label: "Search again" }
+      : { href: "index.html#search", label: "Start a new search" };
+    renderState("This search has expired", "Hotel prices are only held for a short time. Run the search again to see current rooms and rates.", retry);
     return;
   }
 
@@ -553,7 +593,10 @@ function renderHotelExtra(data) {
   // variants are grouped under one "Standard Double room" dropdown.
   function roomVariantLabel(room) {
     var parts = (String(room.name || "").match(/\(([^)]+)\)/g) || [])
-      .map(function (p) { return p.slice(1, -1); });
+      .map(function (p) {
+        var t = p.slice(1, -1).trim();
+        return t.charAt(0).toUpperCase() + t.slice(1);
+      });
     return parts.join(" · ");
   }
 
@@ -628,7 +671,7 @@ function renderHotelExtra(data) {
         };
         ctaHtml =
           '<button type="button" class="btn btn-primary pay-btn" data-payload=\'' + escapeHtml(JSON.stringify(payload)) + '\'>Pay &amp; Book</button>' +
-          '<span class="rate-pay-error muted" hidden>Something went wrong. Please try again.</span>';
+          '<span class="rate-pay-error" role="alert" hidden>We couldn\'t open secure checkout, and you haven\'t been charged. Try again, or <a href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">book through our team</a>.</span>';
       } else {
         ctaHtml = '<a class="btn btn-primary" href="index.html?enquire=' + encodeURIComponent(enquireMsg) + '#contact">Enquire</a>';
       }
@@ -637,7 +680,11 @@ function renderHotelExtra(data) {
           (rate.refundable ? '<span class="result-tag result-tag-positive">Free cancellation</span>' : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
           (rate.payAtHotel ? '<span class="result-tag">Pay at hotel</span>' : '') +
         '</div>' +
-        '<span class="price">' + formatPrice(rate.totalRate) + '<span class="price-unit">/stay</span></span>' +
+        '<span class="price rate-price">' +
+          '<span class="price-amount">' + formatPrice(rate.totalRate) + '</span>' +
+          '<span class="price-unit">total' + (nights ? ' · ' + nights + (nights === 1 ? ' night' : ' nights') : '') + '</span>' +
+          (nights > 1 ? '<span class="price-per-night">' + formatPrice(rate.totalRate / nights) + ' per night</span>' : '') +
+        '</span>' +
         ctaHtml +
       '</div>';
     }).join("");
@@ -661,7 +708,7 @@ function renderHotelExtra(data) {
             : '<h3>' + escapeHtml(displayName) + '</h3>') +
           (room.beds ? '<p class="muted">' + escapeHtml(room.beds) + '</p>' : '') +
           facilitiesHtml +
-          '<button type="button" class="section-toggle room-toggle" data-target="roomMore' + index + '">Room details</button>' +
+          '<button type="button" class="section-toggle room-toggle" data-target="roomMore' + index + '" aria-expanded="false" aria-controls="roomMore' + index + '">Room details</button>' +
           moreHtml +
           ratesHtml +
         '</div>' +
@@ -715,14 +762,14 @@ function renderHotelExtra(data) {
       }).join("");
 
       return '<div class="room-type">' +
-        '<button type="button" class="room-type-toggle" data-target="roomType' + groupIndex + '">' +
+        '<button type="button" class="room-type-toggle' + (groupIndex === 0 ? ' expanded' : '') + '" data-target="roomType' + groupIndex + '" aria-expanded="' + (groupIndex === 0) + '" aria-controls="roomType' + groupIndex + '">' +
           '<span class="room-type-name">' + escapeHtml(key) +
             (indices.length > 1 ? '<span class="room-type-count">' + indices.length + ' options</span>' : '') +
           '</span>' +
-          '<span class="room-type-price"><span class="price-label">From</span>' + formatPrice(minRate) + '</span>' +
+          '<span class="room-type-price"><span class="price-label">From</span>' + formatPrice(minRate) + '<span class="price-label">total</span></span>' +
           '<span class="room-type-chevron" aria-hidden="true">&#9662;</span>' +
         '</button>' +
-        '<div class="room-type-body" id="roomType' + groupIndex + '" hidden>' + variantsHtml + '</div>' +
+        '<div class="room-type-body" id="roomType' + groupIndex + '"' + (groupIndex === 0 ? '' : ' hidden') + '>' + variantsHtml + '</div>' +
       '</div>';
     }).join("");
     document.getElementById("roomsBody").innerHTML = html;
@@ -732,6 +779,7 @@ function renderHotelExtra(data) {
         var panel = document.getElementById(btn.getAttribute("data-target"));
         panel.hidden = !panel.hidden;
         btn.classList.toggle("expanded", !panel.hidden);
+        btn.setAttribute("aria-expanded", String(!panel.hidden));
       });
     });
 
@@ -740,6 +788,7 @@ function renderHotelExtra(data) {
         var panel = document.getElementById(btn.getAttribute("data-target"));
         panel.hidden = !panel.hidden;
         btn.textContent = panel.hidden ? "Room details" : "Hide details";
+        btn.setAttribute("aria-expanded", String(!panel.hidden));
       });
     });
 
@@ -789,8 +838,8 @@ function renderHotelExtra(data) {
           '<div class="guest-field-group">' +
             '<div class="guest-field-group-label">' + label + '</div>' +
             '<div class="guest-field-row">' +
-              '<div class="field"><input type="text" placeholder="First name" data-guest-index="' + i + '" data-guest-field="firstname" required></div>' +
-              '<div class="field"><input type="text" placeholder="Last name" data-guest-index="' + i + '" data-guest-field="lastname" required></div>' +
+              '<div class="field"><label for="guest' + i + 'First">First name</label><input type="text" id="guest' + i + 'First" autocomplete="off" data-guest-index="' + i + '" data-guest-field="firstname" required></div>' +
+              '<div class="field"><label for="guest' + i + 'Last">Last name</label><input type="text" id="guest' + i + 'Last" autocomplete="off" data-guest-index="' + i + '" data-guest-field="lastname" required></div>' +
             '</div>' +
           '</div>'
         );
@@ -799,11 +848,25 @@ function renderHotelExtra(data) {
       activePayContext = { payload: payload, btn: btn, errorEl: errorEl, extraGuests: extraGuests };
       guestModalError.hidden = true;
       guestModal.hidden = false;
+      var firstInput = guestForm.querySelector("input");
+      if (firstInput) firstInput.focus();
     }
 
-    document.getElementById("guestModalCancel").addEventListener("click", function () {
+    function closeGuestModal() {
       guestModal.hidden = true;
+      if (activePayContext && activePayContext.btn) activePayContext.btn.focus();
       activePayContext = null;
+    }
+
+    document.getElementById("guestModalCancel").addEventListener("click", closeGuestModal);
+    guestModal.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { closeGuestModal(); return; }
+      if (e.key !== "Tab") return;
+      // Keep focus inside the dialog while it's open.
+      var focusables = Array.prototype.slice.call(guestModal.querySelectorAll("input, button"));
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
 
     document.getElementById("guestModalContinue").addEventListener("click", function () {

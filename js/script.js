@@ -60,6 +60,15 @@
     mobileSearchBar.classList.toggle("visible", window.scrollY > 500);
   }
 
+  /* ---------- Header search CTA: only once the hero search is out of view ---------- */
+  var headerEl = document.getElementById("header");
+  var heroSearchWidget = document.querySelector(".search-widget");
+  function toggleHeaderCta() {
+    if (!headerEl || !heroSearchWidget) return;
+    var past = heroSearchWidget.getBoundingClientRect().bottom < headerEl.offsetHeight;
+    headerEl.classList.toggle("show-search-cta", past);
+  }
+
   /* ---------- Scroll progress bar ---------- */
   var scrollProgress = document.getElementById("scrollProgress");
   function updateScrollProgress() {
@@ -74,6 +83,7 @@
       setActiveLink();
       toggleBackToTop();
       toggleMobileSearchBar();
+      toggleHeaderCta();
       updateScrollProgress();
     },
     { passive: true }
@@ -81,6 +91,7 @@
   setActiveLink();
   toggleBackToTop();
   toggleMobileSearchBar();
+  toggleHeaderCta();
   updateScrollProgress();
 
   backToTop.addEventListener("click", function () {
@@ -231,72 +242,112 @@
   var primaryFieldByTab = {
     stays: "staysDestination"
   };
-  // Live search currently only covers this curated set of destinations
-  // (real-time destination lookup is blocked on ZentrumHub's end).
-  var LIVE_SEARCH_DESTINATIONS = [
-    "london, uk", "paris, france", "new york, usa", "dubai, uae", "rome, italy",
-    "santorini, greece", "amalfi coast, italy", "bali, indonesia", "courchevel, france",
-    "seychelles", "kyoto, japan", "cape town, south africa"
-  ];
+  // Resolve whatever was typed to one of the searchable cities: exact match,
+  // then a case-insensitive prefix on the full label or the city name alone
+  // ("london", "Lon", "new york" all resolve). Returns null if nothing fits.
+  function resolveLiveDestination(raw) {
+    var q = (raw || "").trim().toLowerCase();
+    if (!q) return null;
+    var labels = POPULAR_DESTINATIONS;
+    for (var i = 0; i < labels.length; i++) {
+      if (labels[i].toLowerCase() === q) return labels[i];
+    }
+    var hits = labels.filter(function (label) {
+      var l = label.toLowerCase();
+      return l.indexOf(q) === 0 || l.split(",")[0].indexOf(q) === 0;
+    });
+    return hits.length === 1 ? hits[0] : null;
+  }
+
+  function setHeroFieldError(inputId, errorId, message) {
+    var input = document.getElementById(inputId);
+    var errorEl = document.getElementById(errorId);
+    var field = input && input.closest(".hero-field");
+    if (field) field.classList.toggle("has-error", Boolean(message));
+    if (input) {
+      if (message) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+    if (errorEl) errorEl.textContent = message || "";
+  }
 
   heroSearch.addEventListener("submit", function (e) {
     e.preventDefault();
-    var activeTab = document.querySelector(".search-tab.active");
-    var tabName = activeTab ? activeTab.getAttribute("data-tab") : "stays";
-    var fieldId = primaryFieldByTab[tabName];
-    var field = fieldId ? document.getElementById(fieldId) : null;
-    var destination = field ? field.value.trim() : "";
+    var destinationEl = document.getElementById("staysDestination");
+    var checkInEl = document.getElementById("staysCheckin");
+    var checkOutEl = document.getElementById("staysCheckout");
+    var guestsEl = document.getElementById("staysGuests");
+    var typed = destinationEl ? destinationEl.value.trim() : "";
+    var destination = resolveLiveDestination(typed);
+    var firstInvalid = null;
 
-    if (tabName === "stays" && LIVE_SEARCH_DESTINATIONS.indexOf(destination.toLowerCase()) !== -1) {
-      var checkInEl = document.getElementById("staysCheckin");
-      var checkOutEl = document.getElementById("staysCheckout");
-      var guestsEl = document.getElementById("staysGuests");
-      var occupanciesRaw = (guestsEl && guestsEl.dataset.occupancies) || "";
-      var missingChildAge = false;
-      try {
-        missingChildAge = JSON.parse(occupanciesRaw || "[]").some(function (room) {
-          return (room.childAges || []).some(function (age) { return !age; });
-        });
-      } catch (err) { missingChildAge = false; }
-
-      var guestsErrorEl = document.getElementById("staysGuestsError");
-      if (missingChildAge) {
-        if (guestsErrorEl) guestsErrorEl.textContent = "Please pick an age for each child before searching.";
-        var guestsField = guestsEl && guestsEl.closest(".hero-field");
-        if (guestsField) {
-          guestsField.classList.add("has-error");
-          guestsField.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        return;
-      }
-      if (guestsErrorEl) guestsErrorEl.textContent = "";
-      if (guestsEl) guestsEl.closest(".hero-field").classList.remove("has-error");
-
-      if (checkInEl && checkInEl.dataset.iso && checkOutEl && checkOutEl.dataset.iso) {
-        var params = new URLSearchParams({
-          destination: destination,
-          checkIn: checkInEl.dataset.iso,
-          checkOut: checkOutEl.dataset.iso,
-          occupancies: occupanciesRaw,
-          guestsLabel: (guestsEl && guestsEl.value) || ""
-        });
-        window.location.href = "search-results.html?" + params.toString();
-        return;
-      }
-    }
-
-    document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
-    var status = document.getElementById("formStatus");
-    if (destination) {
-      status.textContent =
-        'Noted. Tell us a little more about ' + destination + ' below and our team will send you live pricing.';
-      status.className = "form-status success";
-      document.getElementById("message").value = "I'd like to book: " + destination + ".";
+    if (!typed) {
+      setHeroFieldError("staysDestination", "staysDestinationError", "Choose a destination to search.");
+      firstInvalid = firstInvalid || destinationEl;
+    } else if (!destination) {
+      setHeroFieldError("staysDestination", "staysDestinationError",
+        "We don't search \u201c" + typed + "\u201d yet. Pick one of our cities from the list.");
+      firstInvalid = firstInvalid || destinationEl;
     } else {
-      status.textContent = "Tell us a little more below and our team will send you live pricing.";
-      status.className = "form-status success";
+      if (destinationEl.value !== destination) {
+        destinationEl.value = destination;
+        destinationEl.dispatchEvent(new Event("blur")); // refresh the shown label
+      }
+      setHeroFieldError("staysDestination", "staysDestinationError", "");
     }
+
+    if (!checkInEl || !checkInEl.dataset.iso) {
+      setHeroFieldError("staysCheckin", "staysCheckinError", "Pick a check-in date.");
+      firstInvalid = firstInvalid || checkInEl;
+    } else {
+      setHeroFieldError("staysCheckin", "staysCheckinError", "");
+    }
+    if (!checkOutEl || !checkOutEl.dataset.iso) {
+      setHeroFieldError("staysCheckout", "staysCheckoutError", "Pick a check-out date.");
+      firstInvalid = firstInvalid || checkOutEl;
+    } else {
+      setHeroFieldError("staysCheckout", "staysCheckoutError", "");
+    }
+
+    var occupanciesRaw = (guestsEl && guestsEl.dataset.occupancies) || "";
+    var missingChildAge = false;
+    try {
+      missingChildAge = JSON.parse(occupanciesRaw || "[]").some(function (room) {
+        return (room.childAges || []).some(function (age) { return !age; });
+      });
+    } catch (err) { missingChildAge = false; }
+    if (missingChildAge) {
+      setHeroFieldError("staysGuests", "staysGuestsError", "Pick an age for each child before searching.");
+      firstInvalid = firstInvalid || (guestsEl && guestsEl.closest(".hero-field"));
+    } else {
+      setHeroFieldError("staysGuests", "staysGuestsError", "");
+    }
+
+    if (firstInvalid) {
+      if (firstInvalid.scrollIntoView) firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    var params = new URLSearchParams({
+      destination: destination,
+      checkIn: checkInEl.dataset.iso,
+      checkOut: checkOutEl.dataset.iso,
+      occupancies: occupanciesRaw,
+      guestsLabel: (guestsEl && guestsEl.value) || ""
+    });
+    window.location.href = "search-results.html?" + params.toString();
   });
+
+  ["staysCheckin", "staysCheckout"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("change", function () { setHeroFieldError(id, id + "Error", ""); });
+  });
+  var staysDestinationInput = document.getElementById("staysDestination");
+  if (staysDestinationInput) {
+    staysDestinationInput.addEventListener("input", function () {
+      setHeroFieldError("staysDestination", "staysDestinationError", "");
+    });
+  }
 
   var staysGuestsInput = document.getElementById("staysGuests");
   if (staysGuestsInput) {
@@ -312,13 +363,25 @@
   var contactForm = document.getElementById("contactForm");
   var formStatus = document.getElementById("formStatus");
 
-  /* ---------- Prefill from a search-results "Enquire" link ---------- */
+  function presetContactTopic(value) {
+    var topic = document.getElementById("topic");
+    if (!topic || !value) return;
+    topic.value = value;
+    topic.dispatchEvent(new Event("external-change"));
+  }
+  Array.prototype.slice.call(document.querySelectorAll("[data-topic]")).forEach(function (link) {
+    link.addEventListener("click", function () { presetContactTopic(link.getAttribute("data-topic")); });
+  });
+
+  /* ---------- Prefill from a results/hotel "Enquire" link ---------- */
   (function () {
     var enquire = new URLSearchParams(window.location.search).get("enquire");
     if (!enquire) return;
     document.getElementById("message").value = enquire;
-    formStatus.textContent = "Noted. Add any extra details below and our team will get back to you.";
-    formStatus.className = "form-status success";
+    presetContactTopic("new-trip");
+    // Guidance, not a confirmation: nothing has been sent yet.
+    formStatus.textContent = "We've added your trip details to the message. Add your name and email, then send it and our team will reply with live pricing.";
+    formStatus.className = "form-status";
     document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
   })();
 
@@ -573,6 +636,12 @@
       setupMarqueeText(label, selected ? selected.textContent : "");
     }
     syncLabel();
+    // Lets other scripts set select.value and then ask the custom control
+    // to catch up (e.g. presetting the contact topic from a link).
+    select.addEventListener("external-change", function () {
+      syncLabel();
+      syncActiveOption();
+    });
 
     function closeList() {
       wrapper.classList.remove("open");
@@ -672,9 +741,11 @@
     listbox.setAttribute("role", "listbox");
     wrapper.appendChild(listbox);
 
-    var liveQuery = "";
-    var liveTimer = null;
-    var showLiveBadge = input.dataset.liveSearch === "true";
+    listbox.id = (input.id || "destination") + "List";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", listbox.id);
+    input.setAttribute("aria-expanded", "false");
 
     function renderList(names) {
       listbox.innerHTML = "";
@@ -682,21 +753,10 @@
         var li = document.createElement("li");
         li.className = "custom-destination-option";
         li.setAttribute("role", "option");
-        if (showLiveBadge && LIVE_SEARCH_DESTINATIONS.indexOf(name.toLowerCase()) !== -1) {
-          li.classList.add("has-badge");
-          var textSpan = document.createElement("span");
-          textSpan.className = "destination-option-text";
-          li.appendChild(textSpan);
-          setupMarqueeText(textSpan, name);
-          var badge = document.createElement("span");
-          badge.className = "live-badge";
-          badge.textContent = "Live";
-          li.appendChild(badge);
-        } else {
-          setupMarqueeText(li, name);
-        }
+        setupMarqueeText(li, name);
         li.addEventListener("click", function () {
           input.value = name;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
           closePanel();
           input.blur();
         });
@@ -715,58 +775,26 @@
       return 1;
     }
 
-    function localMatches(q) {
-      return POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; });
-    }
-
-    function fetchLiveDestinations(q, callback) {
-      fetch(API_BASE + "/api/destinations?term=" + encodeURIComponent(q))
-        .then(function (res) { return res.ok ? res.json() : null; })
-        .then(function (data) {
-          var suggestions = data && Array.isArray(data.suggestions) ? data.suggestions : [];
-          callback(suggestions.map(function (s) { return s.fullName || s.name; }).filter(Boolean));
-        })
-        .catch(function () { callback(null); });
-    }
-
+    // Search only covers the curated city list, so suggest only those:
+    // offering anything else would lead straight to a dead end.
     function render(query) {
       var q = (query || "").trim().toLowerCase();
-      liveQuery = q;
-      clearTimeout(liveTimer);
-
       if (!q) return renderList(POPULAR_DESTINATIONS);
-
-      var matches = localMatches(q);
-      if (q.length < 3) return renderList(matches);
-
-      renderList(matches.length ? matches : []);
-      if (!matches.length) renderStatus("Searching…");
-
-      liveTimer = setTimeout(function () {
-        fetchLiveDestinations(q, function (names) {
-          if (liveQuery !== q) return;
-          if (names && names.length) {
-            renderList(names);
-          } else if (matches.length) {
-            renderList(matches);
-          } else {
-            renderStatus("No matches found");
-          }
-          positionPanelHorizontally(wrapper, listbox);
-        });
-      }, 250);
-
-      return matches.length || 1;
+      var matches = POPULAR_DESTINATIONS.filter(function (name) { return name.toLowerCase().indexOf(q) !== -1; });
+      if (matches.length) return renderList(matches);
+      return renderStatus("No match yet. Clear the field to see all " + POPULAR_DESTINATIONS.length + " cities we search.");
     }
 
     function openPanel() {
       if (render(input.value) === 0) return;
       closeAllPoppers(wrapper);
       wrapper.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
       positionPanelHorizontally(wrapper, listbox);
     }
     function closePanel() {
       wrapper.classList.remove("open");
+      input.setAttribute("aria-expanded", "false");
     }
 
     listbox.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -775,14 +803,19 @@
       openPanel();
     });
     input.addEventListener("input", function () {
-      if (render(input.value) === 0) closePanel(); else wrapper.classList.add("open");
+      if (render(input.value) === 0) { closePanel(); return; }
+      wrapper.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
     });
     input.addEventListener("click", function (e) {
       e.stopPropagation();
       hideDisplay();
       openPanel();
     });
-    input.addEventListener("blur", showDisplay);
+    input.addEventListener("blur", function () {
+      closePanel();
+      showDisplay();
+    });
 
     showDisplay();
   }

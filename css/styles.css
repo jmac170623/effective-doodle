@@ -5,7 +5,7 @@
   --ink-soft: #2a3140;
   --gold: #b6904f;
   --gold-light: #e4cb96;
-  --gold-dark: #96772f;
+  --gold-dark: #7d6226; /* ≥4.5:1 on cream and cream-alt; white on it 5.8:1 */
   --cream: #f8f5ef;
   --cream-alt: #efe8da;
   --text: #201c14;
@@ -16,7 +16,7 @@
   --shadow-lg: 0 24px 60px rgba(20, 24, 31, 0.18);
   --radius: 4px;
   --radius-sm: 2px;
-  --font-head: "Montserrat", "Arial Black", sans-serif;
+  --font-head: "Inter", "Segoe UI", sans-serif; /* UI headings (h3/h4, labels) */
   --font-body: "Inter", "Segoe UI", sans-serif;
   --font-logo: "Fraunces", "Georgia", serif;
   --header-h: 84px;
@@ -41,7 +41,7 @@ h1, h2, h3, h4 {
   color: var(--ink);
   letter-spacing: .01em;
 }
-h1 {
+h1, h2 {
   font-family: var(--font-logo);
   font-weight: 600;
   letter-spacing: 0;
@@ -66,7 +66,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   position: absolute;
   left: -999px;
   top: 0;
-  background: var(--gold);
+  background: var(--ink);
   color: #fff;
   padding: 10px 16px;
   z-index: 1000;
@@ -97,19 +97,12 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
   white-space: nowrap;
 }
-.btn-badge { position: relative; padding-left: 54px; }
+/* Icon sits inline before the label, so the button reads as one control. */
 .btn-badge .badge {
-  position: absolute;
-  left: -2px; top: 50%;
-  transform: translateY(-50%);
-  width: 42px; height: 42px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--gold-light);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(20, 24, 31, .3);
+  flex-shrink: 0;
 }
 .btn-badge .badge svg { width: 18px; height: 18px; display: block; }
 .btn-primary {
@@ -194,8 +187,14 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .header-actions .btn { padding: 11px 22px; }
-.header-actions .btn-badge { padding-left: 50px; }
-.header-actions .btn-badge .badge { width: 36px; height: 36px; }
+.header-actions .header-search-cta {
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+}
+.site-header.show-search-cta .header-search-cta {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
 
 @media (max-width: 380px) {
   .header-inner { gap: 10px; }
@@ -232,7 +231,9 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .hero {
   position: relative;
   padding: 96px 0 108px;
+  /* Scrim darkest behind the copy, so text doesn't rely on text-shadow alone. */
   background:
+    radial-gradient(ellipse 70% 45% at 50% 30%, rgba(20, 24, 31, .42) 0%, rgba(20, 24, 31, 0) 100%),
     linear-gradient(180deg, rgba(20, 24, 31, .18) 0%, rgba(20, 24, 31, .4) 100%),
     url("../assets/hero-bg.jpg?v=20261116b") center 55% / cover no-repeat;
   color: #f3efe6;
@@ -267,20 +268,21 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   color: var(--gold-light);
   margin-bottom: 18px;
 }
+.section .eyebrow, .results-head .eyebrow, .hotel-head .eyebrow { color: var(--gold-dark); }
 .hero h1 {
   font-size: clamp(2.2rem, 4.2vw, 3.6rem);
   color: #fdfbf6;
   line-height: 1.15;
-  min-height: calc(1.15em * 4);
+  text-wrap: balance;
 }
 .hero .lead {
   font-size: 1.1rem;
   line-height: 1.65;
-  color: rgba(243, 239, 230, .78);
+  color: rgba(253, 251, 246, .92);
   max-width: 56ch;
   margin-left: auto;
   margin-right: auto;
-  min-height: calc(1.65em * 3);
+  text-wrap: pretty;
 }
 .hero-plan-link {
   display: inline-block;
@@ -376,7 +378,9 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(182, 144, 79, .15);
 }
-.hero-field.has-error .custom-select-trigger { border-color: #a13b30; }
+.hero-field.has-error .custom-select-trigger,
+.search-widget .hero-field.has-error input { border-color: #a13b30; }
+.search-widget .hero-field .error:empty { min-height: 0; margin-top: 0; }
 .btn-search-wide {
   width: calc(100% - 44px);
   margin: 0 22px 22px;
@@ -476,7 +480,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   right: -32px;
   background: var(--gold-dark);
   color: #fff;
-  font-size: .65rem;
+  font-size: .75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -509,7 +513,7 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
   background: var(--gold-light);
   color: var(--gold-dark);
   font-size: .75rem;
-  font-weight: 800;
+  font-weight: 700;
   flex-shrink: 0;
 }
 @media (max-width: 640px) {
@@ -697,10 +701,11 @@ a.dest-card { display: block; color: inherit; text-decoration: none; }
   border-radius: 999px;
   padding: 10px 16px;
 }
-.newsletter-form input::placeholder { color: rgba(255,255,255,.4); }
+.newsletter-form input::placeholder { color: rgba(255,255,255,.62); }
+.site-footer .muted { color: #a89f8c; }
+.site-footer .btn-primary { box-shadow: none; }
 .newsletter-form .btn { width: 100%; padding: 10px 16px; justify-content: center; }
-.newsletter-form .btn-badge { padding-left: 46px; }
-.newsletter-form .btn-badge .badge { width: 32px; height: 32px; }
+
 #newsletterStatus { font-size: .82rem; }
 
 .footer-bottom {
@@ -874,19 +879,7 @@ a.dest-card { display: block; color: inherit; text-decoration: none; }
   pointer-events: none;
 }
 .custom-destination-option.is-status:hover { background: none; }
-.custom-destination-option.has-badge { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.destination-option-text { overflow: hidden; flex: 1 1 auto; min-width: 0; }
-.live-badge {
-  flex-shrink: 0;
-  font-size: .62rem;
-  font-weight: 700;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--gold-light);
-  color: var(--gold-dark);
-}
+.custom-destination-option.is-status { white-space: normal; line-height: 1.45; cursor: default; }
 
 input.text-hidden { color: transparent; }
 .destination-display {
@@ -1230,10 +1223,11 @@ input.text-hidden { color: transparent; }
   .glow-1 { animation: drift 15s ease-in-out infinite; }
   .glow-2 { animation: drift 19s ease-in-out infinite reverse; }
 
+  /* Movement only: content is fully legible before it reveals, so anchor
+     jumps and fast scrolls never land on blank sections. */
   .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity .7s ease, transform .7s ease;
+    transform: translateY(20px);
+    transition: transform .6s cubic-bezier(.16, 1, .3, 1);
   }
   .reveal.is-visible { opacity: 1; transform: none; }
 
@@ -1305,7 +1299,7 @@ input.text-hidden { color: transparent; }
   .main-nav li:first-child { border-top: none; }
   .nav-link { display: block; padding: 14px 0; }
   .nav-toggle { display: flex; }
-  .header-actions .btn-primary, .header-actions .header-login, .header-actions .currency-select, .header-actions .custom-select { display: none; }
+  .header-actions .btn-primary, .header-actions .currency-select, .header-actions .custom-select { display: none; }
   .mobile-nav-currency { display: block; padding: 16px 24px 0; }
   .mobile-nav-cta { display: block; padding: 16px 24px 22px; }
 }
@@ -1321,8 +1315,15 @@ input.text-hidden { color: transparent; }
   .form-row { grid-template-columns: 1fr; }
   .search-tabs { flex-wrap: wrap; }
   .search-tab { flex: 1 1 100%; white-space: normal; }
-  .search-panel { grid-template-columns: 1fr; padding: 18px; }
-  .btn-search-wide { width: calc(100% - 36px); margin: 0 18px 18px; }
+  .search-panel { grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+  .search-panel .hero-field:first-child,
+  .search-panel .hero-field:last-child { grid-column: 1 / -1; }
+  .btn-search-wide { width: calc(100% - 32px); margin: 0 16px 16px; }
+  .hero { padding: 40px 0 48px; }
+  .hero h1 { font-size: 2rem; }
+  .hero .lead { font-size: 1rem; margin-bottom: 0; }
+  .hero .eyebrow { margin-bottom: 10px; }
+  .search-widget { margin-top: 22px; }
   .crypto-grid { grid-template-columns: 1fr 1fr; }
   .crypto-badge-card { grid-column: span 2; }
   .faq-item summary { font-size: .92rem; }

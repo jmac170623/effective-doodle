@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261210f">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=20261211a">
 <style>
   .results-head { margin-bottom: 28px; }
   .results-head .muted { margin-top: 6px; }
@@ -31,7 +31,7 @@
   .result-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .result-rating-badge {
     position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 3px;
-    background: var(--ink); color: #fff; font-family: var(--font-head); font-weight: 800;
+    background: var(--ink); color: #fff; font-family: var(--font-head); font-weight: 700;
     font-size: .8rem; padding: 4px 9px; border-radius: 999px; box-shadow: var(--shadow);
   }
   .result-rating-star { color: var(--gold-light); font-size: .7rem; }
@@ -62,10 +62,13 @@
   }
   .result-cta .price-line { display: flex; align-items: baseline; gap: 4px; }
   .result-cta .price-amount {
-    font-family: var(--font-head); font-size: 2rem; font-weight: 800;
+    font-family: var(--font-head); font-size: 2rem; font-weight: 700;
     color: var(--ink); line-height: 1;
   }
   .result-cta .price-unit { font-size: .85rem; color: var(--muted); font-weight: 500; text-transform: none; }
+  .result-cta .price-per-night { font-size: .78rem; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .result-card:hover .result-link { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filters-apply-bar { display: none; }
   @media (max-width: 700px) { .result-cta .price { align-items: flex-start; } }
 
   .no-match-state { padding: 40px 0; text-align: center; }
@@ -79,7 +82,7 @@
   .filters-sidebar-head { display: none; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .filters-sidebar-head strong { font-family: var(--font-head); font-size: 1rem; }
   .filters-title {
-    display: none; font-family: var(--font-head); font-weight: 800; font-size: 1rem;
+    display: none; font-family: var(--font-head); font-weight: 700; font-size: 1rem;
     letter-spacing: .02em; color: var(--ink); margin: 0 0 20px; padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
   }
@@ -170,7 +173,7 @@
     transition: opacity .2s ease, transform .2s ease, background .15s ease;
   }
   .back-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  .back-to-top:hover { background: var(--gold-dark); }
+  .back-to-top:hover { background: var(--gold-text); }
   @media (max-width: 700px) { .back-to-top { right: 16px; bottom: 16px; width: 44px; height: 44px; } }
 
   @media (max-width: 860px) {
@@ -179,7 +182,11 @@
       display: none; position: fixed; inset: 0; z-index: 600; border-radius: 0;
       overflow-y: auto; top: 0;
     }
-    .filters-sidebar.open { display: block; }
+    .filters-sidebar.open { display: block; padding-bottom: 96px; }
+    .filters-apply-bar {
+      display: block; position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+      background: #fff; border-top: 1px solid var(--border);
+    }
     .filters-sidebar-head { display: flex; }
     .filters-toggle-btn { display: inline-flex; }
   }
@@ -204,7 +211,7 @@
   <section class="section">
     <div class="container">
       <div class="results-head">
-        <span class="eyebrow">Available Stays</span>
+        <span class="eyebrow">Available stays</span>
         <h1 id="resultsTitle">Searching…</h1>
         <p class="muted" id="resultsSubtitle"></p>
       </div>
@@ -290,9 +297,51 @@ function renderState(title, message, destination) {
 }
 
 var filterState = {
-  sort: "rating-desc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
+  sort: "price-asc", stars: {}, propertyTypes: {}, breakfastOnly: false, refundableOnly: false,
   minPrice: "", maxPrice: "", sidebarOpen: false
 };
+
+// Filters and sort live in the URL ("view" param) so they survive refresh,
+// Back from a hotel page, and sharing a link.
+function serializeFilterState() {
+  var on = function (obj) { return Object.keys(obj).filter(function (k) { return obj[k]; }); };
+  var view = {};
+  if (filterState.sort !== "price-asc") view.sort = filterState.sort;
+  if (on(filterState.stars).length) view.stars = on(filterState.stars);
+  if (on(filterState.propertyTypes).length) view.types = on(filterState.propertyTypes);
+  if (filterState.breakfastOnly) view.breakfast = 1;
+  if (filterState.refundableOnly) view.refundable = 1;
+  if (filterState.minPrice !== "") view.min = filterState.minPrice;
+  if (filterState.maxPrice !== "") view.max = filterState.maxPrice;
+  return Object.keys(view).length ? JSON.stringify(view) : "";
+}
+
+function restoreFilterState(raw) {
+  if (!raw) return;
+  try {
+    var view = JSON.parse(raw);
+    if (view.sort) filterState.sort = view.sort;
+    (view.stars || []).forEach(function (k) { filterState.stars[k] = true; });
+    (view.types || []).forEach(function (k) { filterState.propertyTypes[k] = true; });
+    filterState.breakfastOnly = Boolean(view.breakfast);
+    filterState.refundableOnly = Boolean(view.refundable);
+    if (view.min != null) filterState.minPrice = String(view.min);
+    if (view.max != null) filterState.maxPrice = String(view.max);
+  } catch (e) { /* ignore a malformed link */ }
+}
+
+function syncViewToUrl() {
+  var params = new URLSearchParams(window.location.search);
+  var view = serializeFilterState();
+  if (view) params.set("view", view); else params.delete("view");
+  history.replaceState(null, "", "?" + params.toString());
+}
+
+function nightsBetween(checkIn, checkOut) {
+  var a = new Date(checkIn + "T00:00:00"), b = new Date(checkOut + "T00:00:00");
+  var n = Math.round((b - a) / 86400000);
+  return n > 0 ? n : 0;
+}
 
 function currentCurrency() {
   var stored = null;
@@ -370,7 +419,7 @@ function computeFacets(all, currency) {
     if (s) starCounts[s] = (starCounts[s] || 0) + 1;
   });
   var price = computePriceStats(all, currency);
-  return { typeCounts: typeCounts, starCounts: starCounts, price: price };
+  return { typeCounts: typeCounts, starCounts: starCounts, price: price, resultCount: applyFilters(all, currency, {}).length };
 }
 
 function sidebarHtml(facets) {
@@ -402,7 +451,7 @@ function sidebarHtml(facets) {
     }).join("");
 
     priceGroup =
-      '<div class="filter-group"><h3>Price per night (' + currency.symbol + ')</h3>' +
+      '<div class="filter-group"><h3>Total price for your stay (' + currency.symbol + ')</h3>' +
         '<div class="price-readout">' + currency.symbol + Math.round(selMin).toLocaleString() + ' to ' + currency.symbol + Math.round(selMax).toLocaleString() + '</div>' +
         '<div class="price-histogram">' + barsHtml + '</div>' +
         '<div class="price-slider" style="--range-min:' + pMin + '; --range-max:' + pMax + '; --sel-min:' + selMin + '; --sel-max:' + selMax + ';">' +
@@ -415,7 +464,7 @@ function sidebarHtml(facets) {
 
   return (
     '<h2 class="filters-title">Filter Your Stay</h2>' +
-    '<div class="filters-sidebar-head"><strong>Filters</strong><button type="button" class="filters-close" id="filtersClose">&times;</button></div>' +
+    '<div class="filters-sidebar-head"><strong>Filters</strong><button type="button" class="filters-close" id="filtersClose" aria-label="Close filters">&times;</button></div>' +
     (typeRows ? '<div class="filter-group"><h3>Property Type</h3>' + typeRows + '</div>' : '') +
     priceGroup +
     (starRows ? '<div class="filter-group"><h3>Star Rating</h3>' + starRows + '</div>' : '') +
@@ -423,7 +472,8 @@ function sidebarHtml(facets) {
       '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Free breakfast</span></label>' +
       '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '>Free cancellation</span></label>' +
     '</div>' +
-    '<button type="button" class="filters-clear" id="filtersClear">Clear all filters</button>'
+    '<button type="button" class="filters-clear" id="filtersClear">Clear all filters</button>' +
+    '<div class="filters-apply-bar"><button type="button" class="btn btn-primary btn-block" id="filtersApply">Show ' + facets.resultCount + (facets.resultCount === 1 ? ' stay' : ' stays') + '</button></div>'
   );
 }
 
@@ -442,11 +492,11 @@ function toolbarTopHtml(count) {
       '<button type="button" class="btn btn-outline filters-toggle-btn" id="filtersToggle">Filters</button>' +
       '<span class="toolbar-count">' + count + label + '</span>' +
       '<div class="sort-group">' +
-        '<span class="toolbar-label">Sort</span>' +
+        '<label class="toolbar-label" for="sortSelect">Sort by</label>' +
         '<select class="sort-select" id="sortSelect">' +
-          '<option value="price-asc"' + (filterState.sort === "price-asc" ? " selected" : "") + '>Price: Low to High</option>' +
-          '<option value="price-desc"' + (filterState.sort === "price-desc" ? " selected" : "") + '>Price: High to Low</option>' +
-          '<option value="rating-desc"' + (filterState.sort === "rating-desc" ? " selected" : "") + '>Star Rating</option>' +
+          '<option value="price-asc"' + (filterState.sort === "price-asc" ? " selected" : "") + '>Lowest price</option>' +
+          '<option value="price-desc"' + (filterState.sort === "price-desc" ? " selected" : "") + '>Highest price</option>' +
+          '<option value="rating-desc"' + (filterState.sort === "rating-desc" ? " selected" : "") + '>Star rating</option>' +
         '</select>' +
       '</div>' +
     '</div>'
@@ -460,10 +510,13 @@ function cardHtml(h, data) {
   var ratingBadge = h.starRating
     ? '<span class="result-rating-badge">' + h.starRating + '<span class="result-rating-star">&#9733;</span></span>'
     : "";
+  var sp = window.__searchParams || {};
   var detailParams = new URLSearchParams({
     hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
-    destination: data.destination, checkIn: data.checkIn, checkOut: data.checkOut, guestsLabel: data.guestsLabel || "",
-    occupancies: (window.__searchParams && window.__searchParams.occupancies) || ""
+    destination: data.destination || sp.destination, checkIn: data.checkIn || sp.checkIn, checkOut: data.checkOut || sp.checkOut,
+    guestsLabel: data.guestsLabel || "",
+    occupancies: (window.__searchParams && window.__searchParams.occupancies) || "",
+    stars: h.starRating || "", view: serializeFilterState()
   });
   var detailHref = "hotel-detail.html?" + detailParams.toString();
   return (
@@ -472,7 +525,8 @@ function cardHtml(h, data) {
       '<div class="result-info">' +
         (h.propertyType ? '<span class="result-type-tag">' + escapeHtml(h.propertyType) + '</span>' : '') +
         '<h3>' + escapeHtml(h.name) + '</h3>' +
-        '<p class="muted">' + escapeHtml(h.city) + '</p>' +
+        (h.city && h.city.toLowerCase() !== String(data.destination || "").split(",")[0].trim().toLowerCase()
+          ? '<p class="muted">' + escapeHtml(h.city) + '</p>' : '') +
         '<div class="result-tags">' +
           (h.freeBreakfast ? '<span class="result-tag result-tag-positive">Free breakfast</span>' : '') +
           (h.refundable
@@ -483,17 +537,39 @@ function cardHtml(h, data) {
       '<div class="result-cta">' +
         '<span class="price">' +
           '<span class="price-label">From</span>' +
-          '<span class="price-line"><span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">/stay</span></span>' +
+          '<span class="price-line"><span class="price-amount">' + formatPrice(h.totalRate) + '</span><span class="price-unit">total</span></span>' +
+          (data.nights > 1 ? '<span class="price-per-night">' + formatPrice(h.totalRate / data.nights) + ' per night · ' + data.nights + ' nights</span>' : (data.nights === 1 ? '<span class="price-per-night">1 night</span>' : '')) +
         '</span>' +
-        '<a class="btn btn-primary" href="' + escapeHtml(detailHref) + '">View Rooms</a>' +
+        '<a class="btn btn-outline result-link" href="' + escapeHtml(detailHref) + '">View rooms<span class="visually-hidden"> at ' + escapeHtml(h.name) + '</span></a>' +
       '</div>' +
     '</article>'
   );
 }
 
+// renderFiltered() rebuilds the sidebar from scratch, so remember which
+// control had focus and put it back afterwards (otherwise every checkbox
+// tick throws keyboard and screen-reader users back to the top of the page).
+function focusKey(el) {
+  if (!el || !el.closest || !el.closest("#resultsBody")) return null;
+  if (el.id) return "#" + el.id;
+  if (el.dataset.star) return '.star-filter[data-star="' + el.dataset.star + '"]';
+  if (el.dataset.type) return '.type-filter[data-type="' + CSS.escape(el.dataset.type) + '"]';
+  return null;
+}
+
 function renderFiltered() {
   var data = window.__searchData;
   if (!data) return;
+  var refocus = focusKey(document.activeElement);
+  try { renderFilteredInner(data); } finally {
+    if (refocus) {
+      var el = document.querySelector(refocus);
+      if (el) el.focus();
+    }
+  }
+}
+
+function renderFilteredInner(data) {
   var all = data.results || [];
   var currency = currentCurrency();
   var facets = computeFacets(all, currency);
@@ -532,6 +608,7 @@ function renderFiltered() {
     '</div>';
 
   document.getElementById("resultsBody").innerHTML = html;
+  syncViewToUrl();
   wireFilters();
 }
 
@@ -616,9 +693,22 @@ function wireFilters() {
     renderFiltered();
   });
   var toggleBtn = document.getElementById("filtersToggle");
-  if (toggleBtn) toggleBtn.addEventListener("click", function () { filterState.sidebarOpen = true; renderFiltered(); });
+  if (toggleBtn) toggleBtn.addEventListener("click", function () {
+    filterState.sidebarOpen = true; renderFiltered();
+    var close = document.getElementById("filtersClose"); if (close) close.focus();
+  });
+  function closeSidebar() {
+    filterState.sidebarOpen = false; renderFiltered();
+    var t = document.getElementById("filtersToggle"); if (t) t.focus();
+  }
   var closeBtn = document.getElementById("filtersClose");
-  if (closeBtn) closeBtn.addEventListener("click", function () { filterState.sidebarOpen = false; renderFiltered(); });
+  if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
+  var applyBtn = document.getElementById("filtersApply");
+  if (applyBtn) applyBtn.addEventListener("click", closeSidebar);
+  var sidebar = document.getElementById("filtersSidebar");
+  if (sidebar) sidebar.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && filterState.sidebarOpen) closeSidebar();
+  });
   setupLoadMoreObserver();
 }
 
@@ -701,7 +791,9 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
 
   if (!destination || !checkIn || !checkOut) {
     document.getElementById("resultsTitle").textContent = "Start a search";
-    renderState("Start a search", "Head back to the homepage to search real availability for one of our featured destinations.");
+    document.getElementById("resultsBody").innerHTML =
+      '<div class="results-state"><p class="muted">Pick a city and your dates to see real availability.</p>' +
+      '<p><a href="index.html#search" class="btn btn-primary">Choose a destination</a></p></div>';
     return;
   }
 
@@ -711,6 +803,7 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
   document.title = destination + " | 365 Travel";
 
   window.__searchParams = { destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies };
+  restoreFilterState(params.get("view"));
 
   var url = API_BASE + "/api/hotel-search?" + new URLSearchParams({
     destination: destination, checkIn: checkIn, checkOut: checkOut, occupancies: occupancies,
@@ -725,6 +818,7 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
         return;
       }
       r.body.guestsLabel = guestsLabel;
+      r.body.nights = nightsBetween(checkIn, checkOut);
       renderResults(r.body);
     })
     .catch(function () {
