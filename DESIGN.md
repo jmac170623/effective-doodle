@@ -197,9 +197,24 @@ Ink surface, link columns, column headings `--text-xs` uppercase in `--gold-ligh
 
 ## 8. Motion
 
-- 150–200ms `ease-out` for hover and focus. 250ms for dialogs opening.
-- `.reveal`: transform-only, 12px rise (as built). Everything is disabled under `prefers-reduced-motion`.
-- No parallax, no shimmer, no auto-playing animation. (Long labels that scroll on hover stay, and are off under reduced motion.)
+| Token | Value | Use |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(.165,.84,.44,1)` | Anything entering, revealing or responding to a click |
+| `--ease-in-out` | `cubic-bezier(.645,.045,.355,1)` | On-screen morphs (FAQ +/−, select chevron) |
+| `ease` | built in | Colour and background hover changes |
+| `--dur-press` | 100ms | Button press (`scale(.97)`) |
+| `--dur-hover` | 150ms | Hover colours, dropdowns opening |
+| `--dur-ui` | 200ms | Nav underline, header CTA, back-to-top, FAQ |
+| `--dur-reveal` | 500ms | Hero entrance and scroll reveals |
+
+- **Hero:** eyebrow, headline, lead and search panel rise 12px and fade in, 70ms apart. Finished by ~700ms so search is usable almost at once.
+- **Scroll reveals:** move only (16px rise, no fade), so content is always readable after an anchor jump. Section heads split into eyebrow / heading / intro, 60ms apart.
+- **Popular hotels:** fade and rise 8px as they arrive from the API, 70ms apart.
+- **Hover** effects (photo zoom to 1.03, nav underline, gold text) apply only on devices with a real pointer: `@media (hover: hover) and (pointer: fine)`.
+- Animate `transform` and `opacity` only (the scroll progress bar uses `scaleX`, not width). Never `transition: all`.
+- Exits are ~25% faster than entrances (header CTA: 200ms in, 150ms out).
+- Small controls get at least a 40px hit area via a pseudo-element.
+- Under `prefers-reduced-motion: reduce`, all animation and transition time is removed and smooth scrolling is off.
 
 ---
 

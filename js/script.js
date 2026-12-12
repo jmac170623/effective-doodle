@@ -74,7 +74,7 @@
   function updateScrollProgress() {
     var docHeight = document.documentElement.scrollHeight - window.innerHeight;
     var pct = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
-    scrollProgress.style.width = pct + "%";
+    scrollProgress.style.transform = "scaleX(" + (pct / 100) + ")";
   }
 
   window.addEventListener(
