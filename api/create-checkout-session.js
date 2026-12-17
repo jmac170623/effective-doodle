@@ -25,7 +25,7 @@ const MAX_GUESTS = 20;
 // whole units, exactly as the site shows them.
 const CURRENCY_RATES = { USD: 1, GBP: 0.79, EUR: 0.92, AUD: 1.52 };
 
-async function fetchSupplierRate(hotelId, token, rateId) {
+async function fetchSupplierRate(hotelId, token, rateId, correlationId) {
   const upstream = await fetch(
     "https://nexus.prod.zentrumhub.com/api/hotel/" + encodeURIComponent(hotelId) + "/roomsandrates/" + encodeURIComponent(token),
     {
@@ -35,7 +35,7 @@ async function fetchSupplierRate(hotelId, token, rateId) {
         accountId: process.env.ZENTRUMHUB_ACCOUNT_ID,
         apiKey: process.env.ZENTRUMHUB_API_KEY,
         "customer-ip": "127.0.0.1",
-        correlationId: "checkout-" + Date.now(),
+        correlationId: correlationId || ("checkout-" + Date.now()),
       },
       body: JSON.stringify({ searchSpecificProviders: false }),
     }
@@ -130,10 +130,13 @@ module.exports = async function handler(req, res) {
     return;
   }
   const currency = currencyCode.toLowerCase();
+  // Carried from search through rooms&rates; falls back to a fresh one only
+  // for an old link minted before this existed.
+  const correlationId = (body.correlationId && String(body.correlationId)) || ("checkout-" + Date.now());
 
   let supplier;
   try {
-    supplier = await fetchSupplierRate(body.hotelId, body.token, body.rateId);
+    supplier = await fetchSupplierRate(body.hotelId, body.token, body.rateId, correlationId);
   } catch (err) {
     supplier = { error: true };
   }
@@ -191,6 +194,7 @@ module.exports = async function handler(req, res) {
         rateId: String(body.rateId),
         recommendationId: supplier.recommendationId ? String(supplier.recommendationId) : (body.recommendationId ? String(body.recommendationId) : ""),
         token: String(body.token),
+        correlationId: correlationId,
         destination: body.destination,
         checkIn: body.checkIn,
         checkOut: body.checkOut,

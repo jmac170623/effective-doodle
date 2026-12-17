@@ -106,6 +106,9 @@ async function sendCustomerConfirmationEmail(details) {
           '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Check-out</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + formatDateLong(details.checkOut) + '</td></tr>' +
           '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Guests</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + details.guestsLabel + '</td></tr>' +
           '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Amount paid</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right; font-weight: bold;">' + details.amountPaid + '</td></tr>' +
+          (details.hotelConfirmationNumber
+            ? '<tr><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; color: #6f6656;">Hotel confirmation no.</td><td style="padding: 10px 0; border-top: 1px solid #e5ddc9; text-align: right;">' + details.hotelConfirmationNumber + '</td></tr>'
+            : '') +
         '</table>' +
         '<p style="margin-top: 28px; color: #6f6656; font-size: .9rem;">Need help with this booking? Just reply to this email, or reach us at info@365travel.co.</p>' +
       '</div>' +
@@ -136,11 +139,23 @@ async function sendCustomerConfirmationEmail(details) {
   }
 }
 
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+// Terminal states per ZentrumHub's BookingStatus enum - once we see one of
+// these there's no point polling further.
+const BOOKING_CONFIRMED = ["Confirmed"];
+const BOOKING_TERMINAL_FAILED = ["Failed", "Cancelled", "CancellationFailed"];
+
 async function bookWithZentrumHub(session, m) {
   const apiKey = process.env.ZENTRUMHUB_API_KEY;
   const accountId = process.env.ZENTRUMHUB_ACCOUNT_ID;
   const channelId = process.env.ZENTRUMHUB_CHANNEL_ID;
-  const correlationId = "book-" + session.id;
+  // Carried from search through rooms&rates and checkout, so one guid
+  // persists start to finish per ZentrumHub's own guideline. Only an old
+  // session minted before this existed would fall back to a fresh one.
+  const correlationId = (m.correlationId && String(m.correlationId)) || ("book-" + session.id);
   const customer = session.customer_details || {};
   const address = customer.address || {};
   // The payer (Stripe's billing name) and the lead guest can be different
@@ -218,15 +233,59 @@ async function bookWithZentrumHub(session, m) {
   };
   const base = "https://nexus.prod.zentrumhub.com/api/hotel/" + encodeURIComponent(m.hotelId) + "/" + encodeURIComponent(m.token);
 
-  // Price check first, where we have a recommendationId - best effort only.
-  // We've seen bookinit succeed without it in testing, so a failure here
-  // shouldn't block the booking attempt itself.
+  // Pricing is mandatory before booking (ZentrumHub's own certification
+  // requirement) - not best-effort. It's also the authoritative place to
+  // check cardRequired/depositRequired/guaranteeRequired/passport-PAN flags
+  // for this exact rate, and to pick up a price change since rooms&rates.
+  // (If recommendationId is ever missing for a genuinely bookable rate -
+  // shouldn't happen, but we don't control that mapping - we can't call
+  // this endpoint at all, so we proceed without it rather than fail a
+  // booking over data we have no way to obtain.)
+  let priceChangeNote = null;
   if (m.recommendationId) {
+    let priceRes, priceData;
     try {
-      await fetch(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers });
+      priceRes = await fetch(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers });
+      priceData = await priceRes.json().catch(function () { return {}; });
     } catch (err) {
-      // Non-fatal, see comment above.
+      return { success: false, stage: "pricing", detail: { message: err && err.message } };
     }
+    if (!priceRes.ok) {
+      return { success: false, stage: "pricing", detail: priceData };
+    }
+
+    const priceRate = ((priceData.hotel && priceData.hotel.rates) || []).find(function (r) { return String(r.id) === String(m.rateId); });
+    if (priceRate) {
+      // These need data we don't currently collect anywhere (a card on file,
+      // a deposit instrument, a guarantee, passport/PAN details) - safer to
+      // fall back to a manual booking with a clear reason than attempt one
+      // the supplier would likely reject or mishandle.
+      const unmetRequirement =
+        (priceRate.cardRequired && "a card on file") ||
+        (priceRate.depositRequired && "a deposit") ||
+        (priceRate.guaranteeRequired && "a guarantee") ||
+        (priceRate.IsPassportMandatory && "passport details") ||
+        (priceRate.IsPANMandatory && "PAN details") ||
+        null;
+      if (unmetRequirement) {
+        return { success: false, stage: "pricing-requirements", detail: { reason: "This rate requires " + unmetRequirement + ", which we don't currently collect.", priceRate: priceRate } };
+      }
+      // The pricing response's own roomId is the authoritative one to book
+      // with, per ZentrumHub's guidance - fall back to the rooms&rates one
+      // only if this rate's occupancies don't give us one.
+      const priceRoomId = priceRate.occupancies && priceRate.occupancies[0] ? priceRate.occupancies[0].roomId : null;
+      if (priceRoomId) {
+        bookBody.roomsAllocations[0].roomId = priceRoomId;
+      }
+    }
+    if (priceData.isChangeInPrice) {
+      // Not blocking - the customer's already paid via Stripe at the price
+      // they saw. Flagged to Jack below so he knows if the supplier's price
+      // moved against us.
+      priceChangeNote = "Price changed since this room was viewed: was " + priceData.oldTotalRate + ", now " + priceData.totalRate + " " + (priceData.currency || "");
+    }
+  } else {
+    console.warn("bookWithZentrumHub " + session.id + ": no recommendationId, skipping the (otherwise mandatory) pricing check");
   }
 
   const bookInitRes = await fetch(base + "/bookinit", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
@@ -244,20 +303,51 @@ async function bookWithZentrumHub(session, m) {
   const bookingId = bookData.bookingId || bookInitData.bookingId || session.id;
 
   // Per ZentrumHub's own guidance: our side must pull the authoritative
-  // status through Get Booking Details rather than wait on a push.
+  // status through Get Booking Details rather than wait on a push. Their
+  // spec says to poll every 3-5 seconds for up to 3 minutes if the status
+  // isn't immediately Confirmed - but this function is a Stripe webhook,
+  // and Stripe will retry the whole webhook (risking a second, duplicate
+  // booking attempt) if we don't respond within its own short timeout. So
+  // this polls briefly (a few seconds) rather than the full 3 minutes: long
+  // enough to catch a near-instant confirmation, short enough to stay well
+  // inside Stripe's patience. A still-pending status after that isn't
+  // treated as success or failure - it's reported to Jack as exactly that,
+  // so nothing gets silently lost either way.
   let details = null;
-  try {
-    const detailsRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({ channelId: channelId, bookingId: bookingId }),
-    });
-    if (detailsRes.ok) details = await detailsRes.json();
-  } catch (err) {
-    // Non-fatal: we still have the book response itself to confirm success.
+  let bookingStatus = bookData.bookingStatus || null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (BOOKING_CONFIRMED.indexOf(bookingStatus) !== -1 || BOOKING_TERMINAL_FAILED.indexOf(bookingStatus) !== -1) break;
+    await sleep(4000);
+    try {
+      const detailsRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({ channelId: channelId, bookingId: bookingId }),
+      });
+      if (detailsRes.ok) {
+        details = await detailsRes.json();
+        const hotelBooking = details && details.hotelBooking;
+        if (hotelBooking && hotelBooking.bookingStatus) bookingStatus = hotelBooking.bookingStatus;
+      }
+    } catch (err) {
+      // Keep the last status/details we had; the book response itself still
+      // confirms the attempt went through either way.
+    }
   }
 
-  return { success: true, bookingId: bookingId, details: details };
+  const hotelBooking = details && details.hotelBooking;
+  const providerConfirmationNumber = (hotelBooking && hotelBooking.providerConfirmationNumber) || bookData.providerConfirmationNumber || null;
+  const hotelConfirmationNumber = (hotelBooking && hotelBooking.hotelConfirmationNumber) || bookData.hotelConfirmationNumber || null;
+
+  if (BOOKING_TERMINAL_FAILED.indexOf(bookingStatus) !== -1) {
+    return { success: false, stage: "getBookingDetails", detail: { bookingStatus: bookingStatus, bookingId: bookingId } };
+  }
+
+  return {
+    success: true, bookingId: bookingId, bookingStatus: bookingStatus,
+    providerConfirmationNumber: providerConfirmationNumber, hotelConfirmationNumber: hotelConfirmationNumber,
+    priceChangeNote: priceChangeNote, details: details,
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -303,21 +393,32 @@ module.exports = async function handler(req, res) {
     );
 
     if (result.success) {
+      const stillPending = result.bookingStatus && BOOKING_CONFIRMED.indexOf(result.bookingStatus) === -1;
       const emailSent = Boolean(process.env.RESEND_API_KEY) && Boolean(customerEmail);
       if (emailSent) {
         await sendCustomerConfirmationEmail({
           to: customerEmail, hotelName: m.hotelName || "", roomName: m.roomName || "",
           checkIn: m.checkIn || "", checkOut: m.checkOut || "", guestsLabel: m.guestsLabel || "",
           amountPaid: amountPaid, bookingId: result.bookingId,
+          hotelConfirmationNumber: result.hotelConfirmationNumber,
         });
       }
       await notifyJack("Booked automatically: " + (m.hotelName || ""), {
         hotel: m.hotelName || "", room: m.roomName || "", destination: m.destination || "",
         checkIn: m.checkIn || "", checkOut: m.checkOut || "", guests: m.guestsLabel || "",
         amountPaid: amountPaid, bookingId: result.bookingId, customerEmail: customerEmail,
-        note: emailSent
-          ? "Booked automatically via ZentrumHub, and the customer has already been emailed their confirmation."
-          : "Booked automatically via ZentrumHub. The customer hasn't been emailed yet, since no transactional email service is set up. Please forward this confirmation to them directly for now.",
+        bookingStatus: result.bookingStatus || "unknown",
+        providerConfirmationNumber: result.providerConfirmationNumber || "(none given)",
+        hotelConfirmationNumber: result.hotelConfirmationNumber || "(none given)",
+        note: [
+          emailSent
+            ? "Booked automatically via ZentrumHub, and the customer has already been emailed their confirmation."
+            : "Booked automatically via ZentrumHub. The customer hasn't been emailed yet, since no transactional email service is set up. Please forward this confirmation to them directly for now.",
+          stillPending
+            ? " ZentrumHub hadn't finished confirming this booking as of our last check (status: " + result.bookingStatus + ") - worth double-checking it's gone through properly via the Back Office or ZentrumHub support before relying on it."
+            : "",
+          result.priceChangeNote ? " " + result.priceChangeNote : "",
+        ].join(""),
       });
     } else {
       await notifyJack("Paid booking needs manual confirmation with the hotel", {

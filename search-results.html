@@ -512,7 +512,7 @@ function cardHtml(h, data) {
     : "";
   var sp = window.__searchParams || {};
   var detailParams = new URLSearchParams({
-    hotelId: h.id, token: data.token || "", name: h.name, heroImage: h.heroImage || "",
+    hotelId: h.id, token: data.token || "", correlationId: data.correlationId || "", name: h.name, heroImage: h.heroImage || "",
     destination: data.destination || sp.destination, checkIn: data.checkIn || sp.checkIn, checkOut: data.checkOut || sp.checkOut,
     guestsLabel: data.guestsLabel || "",
     occupancies: (window.__searchParams && window.__searchParams.occupancies) || "",
