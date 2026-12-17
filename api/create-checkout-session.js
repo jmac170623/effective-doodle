@@ -13,6 +13,87 @@
 // the actual ZentrumHub Book call happens once payment succeeds.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
 
+// Guest names travel to the webhook through Stripe metadata, which caps each
+// value at 500 characters, so every guest gets a short key of their own
+// ("guest_1": "Adult|Sam|Jones") instead of one long JSON list.
+const MAX_GUESTS = 20;
+
+// The price is never taken from the browser. The server looks the rate up
+// again with the supplier (prices come back in USD) and converts it with the
+// same table the site displays prices with. Keep this in step with
+// CURRENCY_RATES in hotel-detail.html and search-results.html. Amounts are
+// whole units, exactly as the site shows them.
+const CURRENCY_RATES = { USD: 1, GBP: 0.79, EUR: 0.92, AUD: 1.52 };
+
+async function fetchSupplierRate(hotelId, token, rateId) {
+  const upstream = await fetch(
+    "https://nexus.prod.zentrumhub.com/api/hotel/" + encodeURIComponent(hotelId) + "/roomsandrates/" + encodeURIComponent(token),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        accountId: process.env.ZENTRUMHUB_ACCOUNT_ID,
+        apiKey: process.env.ZENTRUMHUB_API_KEY,
+        "customer-ip": "127.0.0.1",
+        correlationId: "checkout-" + Date.now(),
+      },
+      body: JSON.stringify({ searchSpecificProviders: false }),
+    }
+  );
+  if (upstream.status === 404 || upstream.status === 410) return { expired: true };
+  if (!upstream.ok) return { error: true };
+  const data = await upstream.json();
+  const hotel = data.hotel || {};
+  const rate = (hotel.rates || []).find(function (r) { return String(r.id) === String(rateId); });
+  if (!rate) return { missing: true };
+  let recommendationId = null;
+  (hotel.recommendations || []).forEach(function (rec) {
+    if ((rec.rates || []).map(String).indexOf(String(rateId)) !== -1) recommendationId = rec.id;
+  });
+  return {
+    currency: data.currency || "USD",
+    totalRate: Number(rate.totalRate),
+    roomId: rate.occupancies && rate.occupancies[0] ? rate.occupancies[0].roomId : null,
+    recommendationId: recommendationId,
+  };
+}
+function cleanName(s) {
+  return String(s == null ? "" : s).replace(/[\u0000-\u001f|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+// Where Stripe's "back" link returns to: the same hotel page, with the
+// guest mix, star rating and results filters it was opened with, so paying
+// again after going back books the same guests.
+function cancelParams(body) {
+  const params = new URLSearchParams({
+    hotelId: body.hotelId, token: body.token, name: body.hotelName,
+    destination: body.destination, checkIn: body.checkIn, checkOut: body.checkOut, guestsLabel: body.guestsLabel || ""
+  });
+  ["occupancies", "view", "stars"].forEach(function (key) {
+    const value = body[key] == null ? "" : String(body[key]).slice(0, 500);
+    if (value) params.set(key, value);
+  });
+  return params;
+}
+
+function guestMetadata(body) {
+  const out = {};
+  const lead = body.leadGuest || {};
+  const leadFirst = cleanName(lead.firstname);
+  const leadLast = cleanName(lead.lastname);
+  if (leadFirst && leadLast) out.leadGuest = leadFirst + "|" + leadLast;
+  const extras = Array.isArray(body.extraGuests) ? body.extraGuests.slice(0, MAX_GUESTS) : [];
+  extras.forEach(function (g, i) {
+    const first = cleanName(g && g.firstname);
+    const last = cleanName(g && g.lastname);
+    if (!first || !last) return;
+    const type = g.type === "Child" ? "Child" : "Adult";
+    const age = type === "Child" ? String(parseInt(g.age, 10) || 0) : "";
+    out["guest_" + (i + 1)] = [type, first, last, age].join("|");
+  });
+  return out;
+}
+
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
   res.setHeader("Vary", "Origin");
@@ -43,12 +124,38 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const currency = String(body.currency).toLowerCase();
-  const amount = Math.round(Number(body.totalRate) * 100);
-  if (!amount || amount <= 0) {
-    res.status(400).json({ error: "Invalid amount." });
+  const currencyCode = String(body.currency).toUpperCase();
+  if (!CURRENCY_RATES[currencyCode]) {
+    res.status(400).json({ error: "Unsupported currency." });
     return;
   }
+  const currency = currencyCode.toLowerCase();
+
+  let supplier;
+  try {
+    supplier = await fetchSupplierRate(body.hotelId, body.token, body.rateId);
+  } catch (err) {
+    supplier = { error: true };
+  }
+  if (supplier.expired) {
+    res.status(409).json({ code: "search_expired", error: "Prices for this search have expired. Search again to see current rooms and rates." });
+    return;
+  }
+  if (supplier.missing || (supplier.roomId && String(supplier.roomId) !== String(body.roomId))) {
+    res.status(409).json({ code: "rate_unavailable", error: "This rate is no longer available. Please choose another room." });
+    return;
+  }
+  if (supplier.error || supplier.currency !== "USD" || !(supplier.totalRate > 0)) {
+    res.status(502).json({ error: "Couldn't confirm the price with the hotel. Please try again." });
+    return;
+  }
+
+  const amountMajor = Math.round(supplier.totalRate * CURRENCY_RATES[currencyCode]);
+  if (amountMajor !== Math.round(Number(body.totalRate))) {
+    res.status(409).json({ code: "price_changed", error: "The price for this room has just changed. Refresh the page to see the latest price.", newTotal: amountMajor, currency: currencyCode });
+    return;
+  }
+  const amount = amountMajor * 100;
 
   try {
     const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
@@ -75,27 +182,24 @@ module.exports = async function handler(req, res) {
         quantity: 1,
       }],
       success_url: origin2 + "/booking-confirmation.html?session_id={CHECKOUT_SESSION_ID}",
-      cancel_url: origin2 + "/hotel-detail.html?" + new URLSearchParams({
-        hotelId: body.hotelId, token: body.token, name: body.hotelName,
-        destination: body.destination, checkIn: body.checkIn, checkOut: body.checkOut, guestsLabel: body.guestsLabel || ""
-      }).toString(),
+      cancel_url: origin2 + "/hotel-detail.html?" + cancelParams(body).toString(),
       metadata: {
         hotelId: String(body.hotelId),
         hotelName: body.hotelName,
         roomName: body.roomName,
         roomId: String(body.roomId),
         rateId: String(body.rateId),
-        recommendationId: body.recommendationId ? String(body.recommendationId) : "",
+        recommendationId: supplier.recommendationId ? String(supplier.recommendationId) : (body.recommendationId ? String(body.recommendationId) : ""),
         token: String(body.token),
         destination: body.destination,
         checkIn: body.checkIn,
         checkOut: body.checkOut,
         guestsLabel: body.guestsLabel || "",
-        baseCurrency: body.baseCurrency || "USD",
-        baseRate: body.baseRate != null ? String(body.baseRate) : "",
+        baseCurrency: "USD",
+        baseRate: String(supplier.totalRate),
         numOfAdults: String(body.numOfAdults || 1),
         childAges: JSON.stringify(body.childAges || []),
-        extraGuests: JSON.stringify(body.extraGuests || []),
+        ...guestMetadata(body),
       },
     });
 
