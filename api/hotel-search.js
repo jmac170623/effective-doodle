@@ -82,7 +82,7 @@ module.exports = async function handler(req, res) {
         checkIn,
         checkOut,
         occupancies,
-        circularRegion: { centerLat: destination.lat, centerLong: destination.long, radiusInKm: 30 },
+        circularRegion: { centerLat: destination.lat, centerLong: destination.long, radiusInKM: 30 },
         searchLocationDetails: {
           id: destination.name.toLowerCase(),
           name: destination.name,

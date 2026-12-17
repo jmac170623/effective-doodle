@@ -41,7 +41,7 @@ async function fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channe
       checkIn,
       checkOut,
       occupancies: [{ numOfAdults: 2, childAges: [] }],
-      circularRegion: { centerLat: dest.lat, centerLong: dest.long, radiusInKm: 30 },
+      circularRegion: { centerLat: dest.lat, centerLong: dest.long, radiusInKM: 30 },
       searchLocationDetails: {
         id: dest.name.toLowerCase(), name: dest.name, fullName: dest.name + ", " + dest.country,
         type: "City", state: "", country: dest.country, coordinates: { lat: dest.lat, long: dest.long },
