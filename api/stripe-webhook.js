@@ -157,20 +157,20 @@ async function bookWithZentrumHub(session, m) {
   // they default to the lead guest's name, which suppliers that don't need
   // per-guest identification accept.
   const guests = [{
-    type: "Adult", title: "Mr", firstname: leadName.first, lastname: leadName.last,
+    type: "Adult", title: "Mr", firstName: leadName.first, lastName: leadName.last,
     age: 30, email: customer.email || "",
   }];
   for (let i = 1; i < numOfAdults; i++) {
     const g = extraGuests[i - 1] || {};
     guests.push({
-      type: "Adult", title: "Mr", firstname: g.firstname || leadName.first, lastname: g.lastname || leadName.last,
+      type: "Adult", title: "Mr", firstName: g.firstname || leadName.first, lastName: g.lastname || leadName.last,
       age: 30, email: customer.email || "",
     });
   }
   childAges.forEach(function (age, i) {
     const g = extraGuests[(numOfAdults - 1) + i] || {};
     guests.push({
-      type: "Child", title: "Mstr", firstname: g.firstname || leadName.first, lastname: g.lastname || leadName.last,
+      type: "Child", title: "Mstr", firstName: g.firstname || leadName.first, lastName: g.lastname || leadName.last,
       age: age, email: customer.email || "",
     });
   });
@@ -194,7 +194,7 @@ async function bookWithZentrumHub(session, m) {
     rateIds: [m.rateId],
     bookingRefId: session.id,
     specialRequests: [],
-    roomsAllocations: [{ roomid: m.roomId, rateid: m.rateId, guests: guests }],
+    roomsAllocations: [{ roomId: m.roomId, rateId: m.rateId, guests: guests }],
     billingContact: billingContact,
   };
 
