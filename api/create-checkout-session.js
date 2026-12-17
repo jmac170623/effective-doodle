@@ -13,6 +13,32 @@
 // the actual ZentrumHub Book call happens once payment succeeds.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
 
+// Guest names travel to the webhook through Stripe metadata, which caps each
+// value at 500 characters, so every guest gets a short key of their own
+// ("guest_1": "Adult|Sam|Jones") instead of one long JSON list.
+const MAX_GUESTS = 20;
+function cleanName(s) {
+  return String(s == null ? "" : s).replace(/[\u0000-\u001f|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+function guestMetadata(body) {
+  const out = {};
+  const lead = body.leadGuest || {};
+  const leadFirst = cleanName(lead.firstname);
+  const leadLast = cleanName(lead.lastname);
+  if (leadFirst && leadLast) out.leadGuest = leadFirst + "|" + leadLast;
+  const extras = Array.isArray(body.extraGuests) ? body.extraGuests.slice(0, MAX_GUESTS) : [];
+  extras.forEach(function (g, i) {
+    const first = cleanName(g && g.firstname);
+    const last = cleanName(g && g.lastname);
+    if (!first || !last) return;
+    const type = g.type === "Child" ? "Child" : "Adult";
+    const age = type === "Child" ? String(parseInt(g.age, 10) || 0) : "";
+    out["guest_" + (i + 1)] = [type, first, last, age].join("|");
+  });
+  return out;
+}
+
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
   res.setHeader("Vary", "Origin");
@@ -95,7 +121,7 @@ module.exports = async function handler(req, res) {
         baseRate: body.baseRate != null ? String(body.baseRate) : "",
         numOfAdults: String(body.numOfAdults || 1),
         childAges: JSON.stringify(body.childAges || []),
-        extraGuests: JSON.stringify(body.extraGuests || []),
+        ...guestMetadata(body),
       },
     });
 

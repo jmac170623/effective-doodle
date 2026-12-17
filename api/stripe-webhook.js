@@ -143,19 +143,33 @@ async function bookWithZentrumHub(session, m) {
   const correlationId = "book-" + session.id;
   const customer = session.customer_details || {};
   const address = customer.address || {};
-  const leadName = splitName(customer.name);
+  // The payer (Stripe's billing name) and the lead guest can be different
+  // people, e.g. a parent paying for their adult child's room.
+  const payerName = splitName(customer.name);
+  const leadParts = String(m.leadGuest || "").split("|");
+  const leadName = leadParts[0] && leadParts[1] ? { first: leadParts[0], last: leadParts[1] } : payerName;
 
   const numOfAdults = Math.max(1, parseInt(m.numOfAdults, 10) || 1);
   let childAges = [];
   try { childAges = JSON.parse(m.childAges || "[]"); } catch (err) { childAges = []; }
+  // Names for everyone after the lead guest, in the order the site asked for
+  // them: extra adults first, then children. New sessions send one metadata
+  // key per guest (guest_1, guest_2, ...); older sessions sent one JSON list.
   let extraGuests = [];
-  try { extraGuests = JSON.parse(m.extraGuests || "[]"); } catch (err) { extraGuests = []; }
+  Object.keys(m).filter(function (k) { return /^guest_\d+$/.test(k); })
+    .sort(function (a, b) { return parseInt(a.slice(6), 10) - parseInt(b.slice(6), 10); })
+    .forEach(function (k) {
+      const parts = String(m[k]).split("|");
+      extraGuests[parseInt(k.slice(6), 10) - 1] = { firstname: parts[1] || "", lastname: parts[2] || "" };
+    });
+  if (!extraGuests.length) {
+    try { extraGuests = JSON.parse(m.extraGuests || "[]"); } catch (err) { extraGuests = []; }
+  }
 
-  // Guest 1 is always the paying customer (their details came from Stripe's
-  // own billing fields). Guests beyond that come from the guest-details step
-  // on hotel-detail.html when the rate required individual names; otherwise
-  // they default to the lead guest's name, which suppliers that don't need
-  // per-guest identification accept.
+  // Guest 1 is the lead guest named on the site's review step (falling back
+  // to the payer's billing name). Everyone else is named on that step too;
+  // only the lead guest's contact details are collected, on Stripe. Any
+  // missing name falls back to the lead guest's.
   const guests = [{
     type: "Adult", title: "Mr", firstname: leadName.first, lastname: leadName.last,
     age: 30, email: customer.email || "",
@@ -176,7 +190,7 @@ async function bookWithZentrumHub(session, m) {
   });
 
   const billingContact = {
-    title: "Mr", firstName: leadName.first, lastName: leadName.last, age: 30,
+    title: "Mr", firstName: payerName.first, lastName: payerName.last, age: 30,
     contact: {
       phone: customer.phone || "",
       email: customer.email || "",
