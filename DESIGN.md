@@ -58,9 +58,9 @@ Light theme only (the site has no dark mode; the hero scrim, the CTA banner and 
 
 | Token | Value | Role |
 |---|---|---|
-| `--success` | `#2e6b3f` | Free cancellation, booking confirmed. 5.9:1 on cream. |
-| `--warning` | `#8a5a00` | Non-refundable, limited availability. 5.5:1 on cream. |
-| `--error` | `#b3261e` | Field errors, payment failure. 6.0:1 on cream. |
+| `--success` | `#2e6b3f` | Free cancellation, breakfast included, booking confirmed. 5.9:1 on cream. |
+| `--warning` | `#8a5a00` | Limited availability. 5.5:1 on cream. |
+| `--error` | `#b3261e` | Non-refundable tag, field errors, payment failure. 6.0:1 on cream; 5.5:1 on its 10% tint. |
 
 Status colours are text and 1px borders; backgrounds use a 10% tint of the same colour.
 
@@ -164,7 +164,7 @@ Rules: one primary per surface. "View rooms" on result cards is Outline. No shim
 Height 48px, `--white` fill on light (or `--cream-alt` inside white panels), 1px `--border`, `--radius-sm`. Focus: border `--ink` plus the focus ring. Placeholder `--muted`.
 
 ### Hotel result row (search results)
-A white row, `--radius-md`, 1px `--border`, no shadow, no lift (border darkens to `--muted` on hover). Photo on the left (on top on phones), then hotel name and tags, then a price column: **total** in Inter 600 `--text-xl` (tabular figures), "total" and "£Y per night · N nights" in `--text-sm` `--muted`, and an Outline "View rooms" button. Tags (e.g. "Free cancellation") are pill chips with a 10% status tint.
+A white row, `--radius-md`, 1px `--border`, no shadow, no lift (border darkens to `--muted` on hover). Photo on the left (on top on phones), then hotel name and tags, then a price column: **total** in Inter 600 `--text-xl` (tabular figures), "total" and "£Y per night · N nights" in `--text-sm` `--muted`, and an Outline "View rooms" button. Tags are pill chips with a 10% status tint: "Free cancellation" and "Breakfast included" in success green, "Non-refundable" in error red.
 
 ### Destination / popular-hotel card (homepage)
 The photo is the card: `--radius-md`, no border or shadow; on hover the photo scales to 1.03. Name in Inter 600 `--text-lg` and place in `--text-sm` `--muted` sit on the canvas below.

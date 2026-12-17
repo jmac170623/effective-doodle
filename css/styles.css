@@ -644,7 +644,7 @@ a.dest-card:focus-visible .dest-photo { outline: 2px solid var(--ink); outline-o
   padding: 4px 10px; border-radius: var(--radius-pill); background: var(--cream-alt); color: var(--muted);
 }
 .result-tag-positive { background: rgba(46, 107, 63, .1); color: var(--success); }
-.result-tag-negative { background: rgba(138, 90, 0, .1); color: var(--warning); }
+.result-tag-negative { background: rgba(179, 38, 30, .1); color: var(--error); }
 .results-state { text-align: center; padding: 60px 20px; }
 .results-state p { max-width: 42ch; margin: 10px auto 0; }
 .skeleton-card { height: 120px; border-radius: var(--radius-md); background: var(--cream-alt); animation: skeletonPulse 1.4s ease-in-out infinite; margin-bottom: 18px; }

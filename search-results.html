@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261211b">
+<link rel="stylesheet" href="css/styles.css?v=20261217a">
 <style>
   .results-head { margin-bottom: 28px; }
   .results-head .muted { margin-top: 6px; }
@@ -469,7 +469,7 @@ function sidebarHtml(facets) {
     priceGroup +
     (starRows ? '<div class="filter-group"><h3>Star Rating</h3>' + starRows + '</div>' : '') +
     '<div class="filter-group"><h3>Amenities</h3>' +
-      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Free breakfast</span></label>' +
+      '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterBreakfast"' + (filterState.breakfastOnly ? " checked" : "") + '>Breakfast included</span></label>' +
       '<label class="filter-checkbox"><span class="filter-checkbox-label"><input type="checkbox" id="filterRefundable"' + (filterState.refundableOnly ? " checked" : "") + '>Free cancellation</span></label>' +
     '</div>' +
     '<button type="button" class="filters-clear" id="filtersClear">Clear all filters</button>' +
@@ -528,7 +528,7 @@ function cardHtml(h, data) {
         (h.city && h.city.toLowerCase() !== String(data.destination || "").split(",")[0].trim().toLowerCase()
           ? '<p class="muted">' + escapeHtml(h.city) + '</p>' : '') +
         '<div class="result-tags">' +
-          (h.freeBreakfast ? '<span class="result-tag result-tag-positive">Free breakfast</span>' : '') +
+          (h.freeBreakfast ? '<span class="result-tag result-tag-positive">Breakfast included</span>' : '') +
           (h.refundable
             ? '<span class="result-tag result-tag-positive">Free cancellation</span>'
             : '<span class="result-tag result-tag-negative">Non-refundable</span>') +
