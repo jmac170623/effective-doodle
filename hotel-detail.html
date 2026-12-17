@@ -64,7 +64,11 @@
   .review-summary dt { color: var(--muted); }
   .review-summary dd { margin: 0; text-align: right; color: var(--ink); font-weight: 500; }
   .review-summary div:last-child dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .review-note { font-size: .9rem; color: var(--ink); margin: 0 0 14px; }
+  .review-subhead { font-size: 1rem; margin: 0 0 4px; }
+  .review-note { font-size: .88rem; color: var(--muted); margin: 0 0 12px; }
+  .guest-names { display: grid; gap: 12px; margin-bottom: 16px; }
+  .guest-names .field { margin: 0; }
+  .guest-names .error:empty { display: none; }
   .review-secure { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--muted); margin: 4px 0 0; }
   .review-secure svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--gold-dark); stroke-width: 1.8; margin-top: 1px; }
   /* Actions stay pinned to the bottom of the card while the summary scrolls. */
@@ -258,10 +262,12 @@
   <div class="guest-modal-card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
     <h2 id="guestModalTitle">Review your booking</h2>
     <dl class="review-summary" id="reviewSummary"></dl>
-    <p class="review-note">We only need the lead guest's details. Everyone else in your group checks in with them at the hotel.</p>
+    <h3 class="review-subhead">Who's staying?</h3>
+    <p class="review-note">Just a name for each guest. Everyone shows ID at check-in.</p>
+    <div class="guest-names" id="guestNames"></div>
     <p class="review-secure">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      Next, you'll enter the lead guest's name, contact details and card on Stripe's secure checkout page. Nothing is charged until you confirm there.
+      Next, you'll enter the main guest's contact details and card on Stripe's secure checkout page. Nothing is charged until you confirm there.
     </p>
     <div class="guest-modal-actions">
       <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
@@ -847,8 +853,70 @@ function renderHotelExtra(data) {
 
     // Every Pay & Book goes through this review step first: what you're
     // buying, the cancellation terms, the total, and where you'll pay.
-    // Only the lead guest's details are collected (on Stripe); the rest of
-    // the group checks in with them at the hotel.
+    // The supplier wants a name for every guest, so we ask for one full-name
+    // box each (main guest first). Only the main guest's contact details are
+    // collected, on Stripe.
+    var guestNamesEl = document.getElementById("guestNames");
+
+    function splitFullName(value) {
+      var parts = String(value || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+      if (!parts.length) return null;
+      var last = parts.length > 1 ? parts.pop() : "";
+      return { firstname: parts.join(" "), lastname: last };
+    }
+
+    function renderGuestFields(payload) {
+      var guests = [{ kind: "lead", label: "Main guest" }];
+      for (var i = 1; i < payload.numOfAdults; i++) guests.push({ kind: "Adult", label: "Guest " + (i + 1) });
+      (payload.childAges || []).forEach(function (age, i) {
+        guests.push({ kind: "Child", age: age, label: "Child " + (i + 1) + " (age " + (Number(age) === 0 ? "under 1" : age) + ")" });
+      });
+      guestNamesEl.innerHTML = guests.map(function (g, i) {
+        return '<div class="field">' +
+          '<label for="guestName' + i + '">' + escapeHtml(g.label) + ' · full name</label>' +
+          '<input type="text" id="guestName' + i + '" maxlength="80" autocomplete="' + (i === 0 ? "name" : "off") + '" spellcheck="false"' +
+          ' data-kind="' + g.kind + '" data-age="' + (g.age != null ? g.age : "") + '" aria-describedby="guestName' + i + 'Error">' +
+          '<span class="error" id="guestName' + i + 'Error" role="alert"></span>' +
+        '</div>';
+      }).join("");
+    }
+
+    function setFieldError(input, message) {
+      var err = document.getElementById(input.id + "Error");
+      input.closest(".field").classList.toggle("has-error", Boolean(message));
+      if (message) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+      err.textContent = message || "";
+    }
+
+    // Returns { leadGuest, extraGuests } or null after marking the first
+    // problem field. A one-word name for another guest takes the main
+    // guest's surname (most groups are families).
+    function readGuestNames() {
+      var inputs = Array.prototype.slice.call(guestNamesEl.querySelectorAll("input"));
+      var lead = null, extras = [], firstBad = null;
+      inputs.forEach(function (input, i) {
+        var name = splitFullName(input.value);
+        var msg = "";
+        if (i === 0) {
+          if (!name || !name.lastname) msg = "Add the main guest's first and last name.";
+          else lead = name;
+        } else if (!name) {
+          msg = "Add a name for this guest.";
+        } else {
+          extras.push({ type: input.getAttribute("data-kind"), age: input.getAttribute("data-age") || null,
+            firstname: name.firstname, lastname: name.lastname || (lead ? lead.lastname : "") });
+        }
+        setFieldError(input, msg);
+        if (msg && !firstBad) firstBad = input;
+      });
+      if (firstBad) {
+        firstBad.scrollIntoView({ block: "center", behavior: "smooth" });
+        firstBad.focus({ preventScroll: true });
+        return null;
+      }
+      return { leadGuest: lead, extraGuests: extras };
+    }
+
     function openGuestModal(payload, btn, errorEl) {
       var totalGuests = payload.numOfAdults + (payload.childAges || []).length;
       var rows = [
@@ -862,9 +930,14 @@ function renderHotelExtra(data) {
       document.getElementById("reviewSummary").innerHTML = rows.map(function (r) {
         return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
       }).join("");
+      renderGuestFields(payload);
       activePayContext = { payload: payload, btn: btn, errorEl: errorEl };
       guestModal.hidden = false;
-      document.getElementById("guestModalContinue").focus();
+      // Focus the dialog's heading rather than the first box: on phones,
+      // focusing an input scrolls the summary out of view.
+      var title = document.getElementById("guestModalTitle");
+      title.setAttribute("tabindex", "-1");
+      title.focus();
     }
 
     function closeGuestModal() {
@@ -878,7 +951,7 @@ function renderHotelExtra(data) {
       if (e.key === "Escape") { closeGuestModal(); return; }
       if (e.key !== "Tab") return;
       // Keep focus inside the dialog while it's open.
-      var focusables = Array.prototype.slice.call(guestModal.querySelectorAll("button"));
+      var focusables = Array.prototype.slice.call(guestModal.querySelectorAll("input, button"));
       var first = focusables[0], last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -886,7 +959,9 @@ function renderHotelExtra(data) {
 
     document.getElementById("guestModalContinue").addEventListener("click", function () {
       if (!activePayContext) return;
-      var payload = activePayContext.payload;
+      var names = readGuestNames();
+      if (!names) return;
+      var payload = Object.assign({}, activePayContext.payload, names);
       guestModal.hidden = true;
       startCheckout(payload, activePayContext.btn, activePayContext.errorEl);
       activePayContext = null;
