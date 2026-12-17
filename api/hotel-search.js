@@ -116,7 +116,7 @@ module.exports = async function handler(req, res) {
       // empty-availability response. Tell people the truth in that case instead
       // of implying their search dates are the problem.
       const providerIssue = Boolean(availability.code) && !("hotels" in availability);
-      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, total: 0, offset: 0, limit: 0, results: [], providerIssue: providerIssue });
+      res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, correlationId: correlationIdBase, total: 0, offset: 0, limit: 0, results: [], providerIssue: providerIssue });
       return;
     }
 
@@ -175,7 +175,7 @@ module.exports = async function handler(req, res) {
     });
 
     res.setHeader("Cache-Control", "public, max-age=60");
-    res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, total, offset, limit, results });
+    res.status(200).json({ destination: destinationRaw, checkIn, checkOut, currency, token, correlationId: correlationIdBase, total, offset, limit, results });
   } catch (err) {
     res.status(502).json({ error: "The hotel search failed to load. Please try again." });
   }

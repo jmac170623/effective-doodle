@@ -26,6 +26,10 @@ module.exports = async function handler(req, res) {
   const apiKey = process.env.ZENTRUMHUB_API_KEY;
   const accountId = process.env.ZENTRUMHUB_ACCOUNT_ID;
   const customerIp = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "127.0.0.1";
+  // Reuse the correlationId the search call minted, carried here from the
+  // frontend, so it stays the same guid through to booking. Only mints a
+  // fresh one for an old link that predates this, rather than breaking it.
+  const correlationId = (q.correlationId && String(q.correlationId)) || `rooms-${Date.now()}`;
 
   try {
     const upstream = await fetch(
@@ -37,7 +41,7 @@ module.exports = async function handler(req, res) {
           accountId,
           apiKey,
           "customer-ip": customerIp,
-          correlationId: `rooms-${Date.now()}`,
+          correlationId: correlationId,
         },
         body: JSON.stringify({ searchSpecificProviders: false }),
       }
