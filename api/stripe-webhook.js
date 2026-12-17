@@ -17,7 +17,6 @@
 // tried first for Jack's notifications, but its Cloudflare bot-challenge
 // blocks server-to-server requests like this one.
 module.exports.config = { api: { bodyParser: false } };
-const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 function buffer(req) {
   return new Promise(function (resolve, reject) {
@@ -210,19 +209,19 @@ async function bookWithZentrumHub(session, m) {
   // shouldn't block the booking attempt itself.
   if (m.recommendationId) {
     try {
-      await zentrumhubFetch(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers });
+      await fetch(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers });
     } catch (err) {
       // Non-fatal, see comment above.
     }
   }
 
-  const bookInitRes = await zentrumhubFetch(base + "/bookinit", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
+  const bookInitRes = await fetch(base + "/bookinit", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
   const bookInitData = await bookInitRes.json().catch(function () { return {}; });
   if (!bookInitRes.ok || bookInitData.bookingStatus === "Failed") {
     return { success: false, stage: "bookinit", detail: bookInitData };
   }
 
-  const bookRes = await zentrumhubFetch(base + "/book", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
+  const bookRes = await fetch(base + "/book", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
   const bookData = await bookRes.json().catch(function () { return {}; });
   if (!bookRes.ok || bookData.bookingStatus === "Failed") {
     return { success: false, stage: "book", detail: bookData };
@@ -234,7 +233,7 @@ async function bookWithZentrumHub(session, m) {
   // status through Get Booking Details rather than wait on a push.
   let details = null;
   try {
-    const detailsRes = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
+    const detailsRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
       method: "POST",
       headers: headers,
       body: JSON.stringify({ channelId: channelId, bookingId: bookingId }),
