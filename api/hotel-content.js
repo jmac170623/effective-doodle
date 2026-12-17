@@ -3,6 +3,7 @@
 // hotel-search.js so the results list doesn't pay for 20+ photos per hotel
 // when the visitor only ever opens one of them.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
+const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 function cleanFacilityName(name) {
   var parts = String(name || "").split(":");
@@ -129,7 +130,7 @@ module.exports = async function handler(req, res) {
   const customerIp = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "127.0.0.1";
 
   try {
-    const upstream = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
+    const upstream = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",

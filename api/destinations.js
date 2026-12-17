@@ -1,6 +1,7 @@
 // Public endpoint, no API key needed for ZentrumHub's location autosuggest —
 // proxied through our own backend so the frontend only ever talks to our domain.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
+const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
@@ -21,7 +22,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(
+    const upstream = await zentrumhubFetch(
       "https://rapidsearch.travel.zentrumhub.com/api/locations/locationcontent/autosuggest?term=" + encodeURIComponent(term),
       { headers: { accountId: process.env.ZENTRUMHUB_ACCOUNT_ID } }
     );
