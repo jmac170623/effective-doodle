@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261217a">
+<link rel="stylesheet" href="css/styles.css?v=20261217b">
 <style>
   .hotel-head { margin-bottom: 28px; }
   .room-card {
@@ -109,6 +109,7 @@
   .rate-price .price-per-night { font-size: .78rem; color: var(--muted); font-weight: 500; }
   .hotel-stars { color: var(--gold-dark); letter-spacing: .08em; }
   .rate-pay-error { font-size: var(--text-sm); color: var(--error); }
+  .rate-pay-error a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   .room-toggle { display: inline-block; margin: 8px 0 14px; }
   .room-more { margin-bottom: 14px; }
   .room-more .room-facilities { margin-bottom: 10px; }
@@ -695,6 +696,9 @@ function renderHotelExtra(data) {
           totalRate: convertedAmount(rate.totalRate), currency: currentCurrencyCode(),
           checkIn: checkIn, checkOut: checkOut, destination: destination, guestsLabel: guestsLabel,
           baseCurrency: "USD", baseRate: rate.totalRate,
+          // Sent back in Stripe's cancel link so "back" restores the same
+          // guest mix, star rating and results filters.
+          occupancies: params.get("occupancies") || "", view: params.get("view") || "", stars: params.get("stars") || "",
           numOfAdults: occupancy.numOfAdults, childAges: occupancy.childAges
         };
         ctaHtml =
@@ -841,13 +845,32 @@ function renderHotelExtra(data) {
       })
         .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
         .then(function (r) {
-          if (!r.ok || !r.body.url) throw new Error("checkout failed");
-          window.location.href = r.body.url;
+          if (r.ok && r.body && r.body.url) { window.location.href = r.body.url; return; }
+          var err = new Error("checkout failed");
+          err.body = r.body;
+          throw err;
         })
-        .catch(function () {
+        .catch(function (err) {
           btn.disabled = false;
           btn.textContent = "Pay & Book";
-          if (errorEl) errorEl.hidden = false;
+          if (!errorEl) return;
+          // The server re-checks the price with the hotel before opening
+          // Stripe. If it changed, or the rate or search has gone, say so and
+          // offer the one action that fixes it; otherwise show the default
+          // "you haven't been charged" message.
+          if (!errorEl.dataset.defaultHtml) errorEl.dataset.defaultHtml = errorEl.innerHTML;
+          var body = err && err.body;
+          var code = body && body.code;
+          if (code === "price_changed" || code === "rate_unavailable") {
+            errorEl.innerHTML = escapeHtml(body.error) + ' You haven\'t been charged. <a href="#" data-action="reload">Refresh prices</a>';
+          } else if (code === "search_expired") {
+            errorEl.innerHTML = escapeHtml(body.error) + ' You haven\'t been charged. <a href="' + escapeHtml(backHref) + '">Search again</a>';
+          } else {
+            errorEl.innerHTML = errorEl.dataset.defaultHtml;
+          }
+          errorEl.hidden = false;
+          var reload = errorEl.querySelector('[data-action="reload"]');
+          if (reload) reload.addEventListener("click", function (e) { e.preventDefault(); window.location.reload(); });
         });
     }
 
@@ -993,7 +1016,11 @@ function renderHotelExtra(data) {
   Promise.all([contentPromise, roomsPromise, paymentsPromise]).then(function (results) {
     var contentData = results[0];
     var r = results[1];
-    var paymentsEnabled = Boolean(results[2] && results[2].enabled);
+    // Online booking covers one room. An older link with several rooms falls
+    // back to "Book with our team" rather than paying for just the first.
+    var multiRoom = false;
+    try { multiRoom = JSON.parse(params.get("occupancies") || "[]").length > 1; } catch (e) { /* treat as one room */ }
+    var paymentsEnabled = Boolean(results[2] && results[2].enabled) && !multiRoom;
 
     if (r.networkError) {
       renderState("Couldn't load rooms", "Please check your connection and try again.");

@@ -1056,6 +1056,8 @@ input.text-hidden { color: transparent; }
   font-size: .86rem;
   letter-spacing: .02em;
   cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .guests-add-room:hover { color: var(--ink); }
 .guests-add-room span { font-size: 1.1rem; line-height: 1; }
