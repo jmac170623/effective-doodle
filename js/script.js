@@ -833,7 +833,9 @@
     if (input.dataset.enhanced) return;
     input.dataset.enhanced = "true";
 
-    var MAX_ROOMS = 6, MAX_ADULTS = 8, MAX_CHILDREN = 6;
+    // One room per online booking: the supplier booking only covers a single
+    // room, so bigger groups are handed to the team instead (link below).
+    var MAX_ROOMS = 1, MAX_ADULTS = 8, MAX_CHILDREN = 6;
     var state = [{ adults: 2, children: 0, childAges: [] }];
 
     function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -868,10 +870,10 @@
     var roomsList = document.createElement("div");
     panel.appendChild(roomsList);
 
-    var addRoomBtn = document.createElement("button");
-    addRoomBtn.type = "button";
+    var addRoomBtn = document.createElement("a");
     addRoomBtn.className = "guests-add-room";
-    addRoomBtn.innerHTML = '<span aria-hidden="true">+</span> Add room';
+    addRoomBtn.href = "index.html?enquire=" + encodeURIComponent("I'd like to book more than one room.") + "#contact";
+    addRoomBtn.textContent = "Need more than one room? Ask our team";
     panel.appendChild(addRoomBtn);
 
     var doneBtn = document.createElement("button");
@@ -972,7 +974,7 @@
         head.className = "guests-room-head";
         var title = document.createElement("span");
         title.className = "guests-room-title";
-        title.textContent = "Room " + (index + 1);
+        title.textContent = MAX_ROOMS === 1 ? "Guests" : "Room " + (index + 1);
         head.appendChild(title);
         if (state.length > 1) {
           var removeBtn = document.createElement("button");
@@ -1043,13 +1045,6 @@
       button.setAttribute("aria-expanded", "false");
     }
 
-    addRoomBtn.addEventListener("click", function () {
-      if (state.length >= MAX_ROOMS) return;
-      state.push({ adults: 1, children: 0, childAges: [] });
-      render();
-      sync();
-      positionPanelHorizontally(wrapper, panel);
-    });
     doneBtn.addEventListener("click", function () { closePanel(); });
     panel.addEventListener("click", function (e) { e.stopPropagation(); });
     button.addEventListener("click", function (e) {
