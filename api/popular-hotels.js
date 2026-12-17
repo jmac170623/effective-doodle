@@ -6,6 +6,7 @@
 // miss - it should only actually hit ZentrumHub a couple of times an hour,
 // no matter how much homepage traffic there is.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
+const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 const FEATURED_DESTINATIONS = [
   { key: "london, uk", name: "London", country: "United Kingdom", lat: 51.5072, long: -0.1276, countryCode: "GB" },
@@ -25,7 +26,7 @@ function addDays(base, days) {
 async function fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channelId, customerIp) {
   const correlationId = "popular-" + dest.key.replace(/\W+/g, "-") + "-" + Date.now();
 
-  const availabilityRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/availability", {
+  const availabilityRes = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/hotel/availability", {
     method: "POST",
     headers: {
       "Content-Type": "application/json; charset=utf-8",
@@ -66,7 +67,7 @@ async function fetchBestHotel(dest, checkIn, checkOut, apiKey, accountId, channe
   // pick whichever of those has the best star rating with a real photo.
   const candidates = hotels.slice(0, 8);
 
-  const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
+  const contentRes = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
     method: "POST",
     headers: {
       "Content-Type": "application/json; charset=utf-8",

@@ -2,6 +2,7 @@
 // using the search token that Availability call returned. The API key stays
 // server-side, as always.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
+const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin;
@@ -28,7 +29,7 @@ module.exports = async function handler(req, res) {
   const customerIp = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "127.0.0.1";
 
   try {
-    const upstream = await fetch(
+    const upstream = await zentrumhubFetch(
       "https://nexus.prod.zentrumhub.com/api/hotel/" + encodeURIComponent(hotelId) + "/roomsandrates/" + encodeURIComponent(token),
       {
         method: "POST",
