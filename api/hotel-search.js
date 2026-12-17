@@ -2,7 +2,6 @@
 // then enriches the top results with names/images/star ratings. The API key
 // lives only here, server-side, in Vercel's encrypted env vars.
 const ALLOWED_ORIGINS = ["https://365travel.co", "https://www.365travel.co", "http://localhost:9000"];
-const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
 
 // Coordinates for the curated destinations the site currently offers.
 // (Live destination lookup is blocked on ZentrumHub fixing their autosuggest endpoint.)
@@ -67,7 +66,7 @@ module.exports = async function handler(req, res) {
   const correlationIdBase = `search-${Date.now()}`;
 
   try {
-    const availabilityRes = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/hotel/availability", {
+    const availabilityRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/availability", {
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -137,7 +136,7 @@ module.exports = async function handler(req, res) {
 
     const contentById = {};
     if (page.length) {
-      const contentRes = await zentrumhubFetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
+      const contentRes = await fetch("https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent", {
         method: "POST",
         headers: {
           "Content-Type": "application/json; charset=utf-8",

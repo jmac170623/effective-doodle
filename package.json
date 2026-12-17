@@ -2,7 +2,6 @@
   "name": "effective-doodle",
   "private": true,
   "dependencies": {
-    "stripe": "^17.4.0",
-    "undici": "^8.0.0"
+    "stripe": "^17.4.0"
   }
 }

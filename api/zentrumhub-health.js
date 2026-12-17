@@ -1,8 +1,6 @@
 // Server-side only: proves the ZentrumHub API key/account/channel work,
 // without ever sending them to the browser. Hits the real sandbox
 // Availability endpoint with a fixed test search (Dubai, 2 adults).
-const zentrumhubFetch = require("./_lib/zentrumhub-fetch");
-
 module.exports = async function handler(req, res) {
   const apiKey = process.env.ZENTRUMHUB_API_KEY;
   const accountId = process.env.ZENTRUMHUB_ACCOUNT_ID;
@@ -18,7 +16,7 @@ module.exports = async function handler(req, res) {
   const customerIp = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || '127.0.0.1';
 
   try {
-    const upstream = await zentrumhubFetch('https://nexus.prod.zentrumhub.com/api/hotel/availability', {
+    const upstream = await fetch('https://nexus.prod.zentrumhub.com/api/hotel/availability', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
