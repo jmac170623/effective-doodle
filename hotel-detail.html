@@ -57,7 +57,6 @@
     max-height: 85vh; overflow-y: auto;
   }
   .guest-modal-card h2 { margin-bottom: 6px; font-size: 1.35rem; }
-  .guest-field-row label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
   .guest-modal-card p.muted { margin-bottom: 18px; }
   .review-summary { margin: 16px 0 20px; padding: 16px 18px; background: var(--cream-alt); border-radius: var(--radius); font-size: .9rem; }
   .review-summary div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
@@ -65,13 +64,9 @@
   .review-summary dt { color: var(--muted); }
   .review-summary dd { margin: 0; text-align: right; color: var(--ink); font-weight: 500; }
   .review-summary div:last-child dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .review-subhead { font-size: 1rem; margin: 0 0 6px; }
+  .review-note { font-size: .9rem; color: var(--ink); margin: 0 0 14px; }
   .review-secure { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--muted); margin: 4px 0 0; }
   .review-secure svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--gold-dark); stroke-width: 1.8; margin-top: 1px; }
-  .guest-field-group { margin-bottom: 16px; }
-  .guest-field-group-label { font-size: .82rem; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
-  .guest-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .guest-field-row .field { margin-bottom: 0; min-width: 0; }
   /* Actions stay pinned to the bottom of the card while the summary scrolls. */
   .guest-modal-actions {
     display: flex; gap: 10px; margin: 18px -28px -28px; padding: 16px 28px 24px;
@@ -263,16 +258,11 @@
   <div class="guest-modal-card" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
     <h2 id="guestModalTitle">Review your booking</h2>
     <dl class="review-summary" id="reviewSummary"></dl>
-    <div id="guestSection" hidden>
-      <h3 class="review-subhead">Who's staying?</h3>
-    <p class="muted">This room needs each guest's name to complete the booking. The lead guest's details come from the payment step next.</p>
-    <form id="guestForm"></form>
-    </div>
+    <p class="review-note">We only need the lead guest's details. Everyone else in your group checks in with them at the hotel.</p>
     <p class="review-secure">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      You'll enter your card on Stripe's secure checkout page. Nothing is charged until you confirm there.
+      Next, you'll enter the lead guest's name, contact details and card on Stripe's secure checkout page. Nothing is charged until you confirm there.
     </p>
-    <p class="rate-pay-error" id="guestModalError" role="alert" hidden>Please fill in a first and last name for every guest.</p>
     <div class="guest-modal-actions">
       <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
       <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to secure payment</button>
@@ -699,7 +689,6 @@ function renderHotelExtra(data) {
           totalRate: convertedAmount(rate.totalRate), currency: currentCurrencyCode(),
           checkIn: checkIn, checkOut: checkOut, destination: destination, guestsLabel: guestsLabel,
           baseCurrency: "USD", baseRate: rate.totalRate,
-          allGuestsInfoRequired: Boolean(rate.allGuestsInfoRequired),
           numOfAdults: occupancy.numOfAdults, childAges: occupancy.childAges
         };
         ctaHtml =
@@ -832,8 +821,6 @@ function renderHotelExtra(data) {
     });
 
     var guestModal = document.getElementById("guestModal");
-    var guestForm = document.getElementById("guestForm");
-    var guestModalError = document.getElementById("guestModalError");
     var activePayContext = null;
 
     function startCheckout(payload, btn, errorEl) {
@@ -860,14 +847,10 @@ function renderHotelExtra(data) {
 
     // Every Pay & Book goes through this review step first: what you're
     // buying, the cancellation terms, the total, and where you'll pay.
+    // Only the lead guest's details are collected (on Stripe); the rest of
+    // the group checks in with them at the hotel.
     function openGuestModal(payload, btn, errorEl) {
       var totalGuests = payload.numOfAdults + (payload.childAges || []).length;
-      var needsNames = payload.allGuestsInfoRequired && totalGuests > 1;
-      var extraGuests = [];
-      if (needsNames) {
-        for (var i = 0; i < payload.numOfAdults - 1; i++) extraGuests.push({ type: "Adult" });
-        (payload.childAges || []).forEach(function (age) { extraGuests.push({ type: "Child", age: age }); });
-      }
       var rows = [
         ["Hotel", payload.hotelName],
         ["Room", payload.roomName],
@@ -879,28 +862,9 @@ function renderHotelExtra(data) {
       document.getElementById("reviewSummary").innerHTML = rows.map(function (r) {
         return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
       }).join("");
-      document.getElementById("guestSection").hidden = !needsNames;
-
-      var adultNumber = 0;
-      var childNumber = 0;
-      guestForm.innerHTML = extraGuests.map(function (g, i) {
-        var label = g.type === "Child" ? ("Child " + (++childNumber) + " (age " + g.age + ")") : ("Additional guest " + (++adultNumber));
-        return (
-          '<div class="guest-field-group">' +
-            '<div class="guest-field-group-label">' + label + '</div>' +
-            '<div class="guest-field-row">' +
-              '<div class="field"><label for="guest' + i + 'First">First name</label><input type="text" id="guest' + i + 'First" autocomplete="off" data-guest-index="' + i + '" data-guest-field="firstname" required></div>' +
-              '<div class="field"><label for="guest' + i + 'Last">Last name</label><input type="text" id="guest' + i + 'Last" autocomplete="off" data-guest-index="' + i + '" data-guest-field="lastname" required></div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join("");
-
-      activePayContext = { payload: payload, btn: btn, errorEl: errorEl, extraGuests: extraGuests };
-      guestModalError.hidden = true;
+      activePayContext = { payload: payload, btn: btn, errorEl: errorEl };
       guestModal.hidden = false;
-      var firstInput = guestForm.querySelector("input");
-      (firstInput || document.getElementById("guestModalContinue")).focus();
+      document.getElementById("guestModalContinue").focus();
     }
 
     function closeGuestModal() {
@@ -914,7 +878,7 @@ function renderHotelExtra(data) {
       if (e.key === "Escape") { closeGuestModal(); return; }
       if (e.key !== "Tab") return;
       // Keep focus inside the dialog while it's open.
-      var focusables = Array.prototype.slice.call(guestModal.querySelectorAll("input, button"));
+      var focusables = Array.prototype.slice.call(guestModal.querySelectorAll("button"));
       var first = focusables[0], last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -922,29 +886,7 @@ function renderHotelExtra(data) {
 
     document.getElementById("guestModalContinue").addEventListener("click", function () {
       if (!activePayContext) return;
-      var inputs = Array.prototype.slice.call(guestForm.querySelectorAll("input"));
-      var byIndex = {};
-      var allFilled = true;
-      inputs.forEach(function (input) {
-        var idx = input.getAttribute("data-guest-index");
-        var field = input.getAttribute("data-guest-field");
-        var value = input.value.trim();
-        if (!value) allFilled = false;
-        byIndex[idx] = byIndex[idx] || {};
-        byIndex[idx][field] = value;
-      });
-      if (!allFilled) {
-        guestModalError.hidden = false;
-        return;
-      }
-
       var payload = activePayContext.payload;
-      if (activePayContext.extraGuests.length) {
-        var guests = activePayContext.extraGuests.map(function (g, i) {
-          return { type: g.type, age: g.age || null, firstname: byIndex[i].firstname, lastname: byIndex[i].lastname };
-        });
-        payload = Object.assign({}, payload, { extraGuests: guests });
-      }
       guestModal.hidden = true;
       startCheckout(payload, activePayContext.btn, activePayContext.errorEl);
       activePayContext = null;

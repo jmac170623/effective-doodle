@@ -152,10 +152,10 @@ async function bookWithZentrumHub(session, m) {
   try { extraGuests = JSON.parse(m.extraGuests || "[]"); } catch (err) { extraGuests = []; }
 
   // Guest 1 is always the paying customer (their details came from Stripe's
-  // own billing fields). Guests beyond that come from the guest-details step
-  // on hotel-detail.html when the rate required individual names; otherwise
-  // they default to the lead guest's name, which suppliers that don't need
-  // per-guest identification accept.
+  // own billing fields). By design, the site only collects the lead guest:
+  // everyone else in the group checks in with them at the hotel. So guests
+  // beyond the first default to the lead guest's name. (extraGuests is still
+  // read in case names are ever sent, but the site no longer asks for them.)
   const guests = [{
     type: "Adult", title: "Mr", firstname: leadName.first, lastname: leadName.last,
     age: 30, email: customer.email || "",
