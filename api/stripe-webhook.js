@@ -186,20 +186,20 @@ async function bookWithZentrumHub(session, m) {
   // only the lead guest's contact details are collected, on Stripe. Any
   // missing name falls back to the lead guest's.
   const guests = [{
-    type: "Adult", title: "Mr", firstName: leadName.first, lastName: leadName.last,
+    type: "Adult", title: "Mr", firstname: leadName.first, lastname: leadName.last,
     age: 30, email: customer.email || "",
   }];
   for (let i = 1; i < numOfAdults; i++) {
     const g = extraGuests[i - 1] || {};
     guests.push({
-      type: "Adult", title: "Mr", firstName: g.firstname || leadName.first, lastName: g.lastname || leadName.last,
+      type: "Adult", title: "Mr", firstname: g.firstname || leadName.first, lastname: g.lastname || leadName.last,
       age: 30, email: customer.email || "",
     });
   }
   childAges.forEach(function (age, i) {
     const g = extraGuests[(numOfAdults - 1) + i] || {};
     guests.push({
-      type: "Child", title: "Mstr", firstName: g.firstname || leadName.first, lastName: g.lastname || leadName.last,
+      type: "Child", title: "Mstr", firstname: g.firstname || leadName.first, lastname: g.lastname || leadName.last,
       age: age, email: customer.email || "",
     });
   });
@@ -223,7 +223,7 @@ async function bookWithZentrumHub(session, m) {
     rateIds: [m.rateId],
     bookingRefId: session.id,
     specialRequests: [],
-    roomsAllocations: [{ roomId: m.roomId, rateId: m.rateId, guests: guests }],
+    roomsAllocations: [{ roomid: m.roomId, rateid: m.rateId, guests: guests }],
     billingContact: billingContact,
   };
 
@@ -275,7 +275,7 @@ async function bookWithZentrumHub(session, m) {
       // only if this rate's occupancies don't give us one.
       const priceRoomId = priceRate.occupancies && priceRate.occupancies[0] ? priceRate.occupancies[0].roomId : null;
       if (priceRoomId) {
-        bookBody.roomsAllocations[0].roomId = priceRoomId;
+        bookBody.roomsAllocations[0].roomid = priceRoomId;
       }
     }
     if (priceData.isChangeInPrice) {
