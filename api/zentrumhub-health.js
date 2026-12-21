@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
         checkIn,
         checkOut,
         occupancies: [{ numOfAdults: 2, childAges: [] }],
-        circularRegion: { centerLat: 25.2048, centerLong: 55.2708, radiusInKM: 30 },
+        circularRegion: { centerLat: 25.2048, centerLong: 55.2708, radiusInKm: 30 },
         searchLocationDetails: {
           id: 'dubai',
           name: 'Dubai',
