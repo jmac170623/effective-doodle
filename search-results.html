@@ -214,6 +214,7 @@
         <span class="eyebrow">Available stays</span>
         <h1 id="resultsTitle">Searching…</h1>
         <p class="muted" id="resultsSubtitle"></p>
+        <p class="muted" id="searchStatus" role="status" aria-live="polite"></p>
       </div>
 
       <div id="resultsBody">
@@ -737,6 +738,22 @@ function triggerLoadMore() {
   loadNextPage();
 }
 
+// A failed load-more used to fail silently: the list just stopped growing,
+// with nothing telling the person there were more stays to see. Put the
+// retry inline in the same status row rather than a separate error block.
+function showLoadMoreError() {
+  var status = document.getElementById("loadMoreStatus");
+  if (!status) return;
+  status.innerHTML = "Couldn't load more stays. " +
+    '<a href="#" id="loadMoreRetry">Try again</a>';
+  var retry = document.getElementById("loadMoreRetry");
+  if (retry) retry.addEventListener("click", function (e) {
+    e.preventDefault();
+    status.textContent = "Loading more stays…";
+    loadNextPage();
+  });
+}
+
 var PAGE_SIZE = 24;
 
 function renderResults(data) {
@@ -767,12 +784,12 @@ function loadNextPage() {
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
     .then(function (r) {
       isLoadingMore = false;
-      if (!r.ok) return;
+      if (!r.ok) { showLoadMoreError(); return; }
       data.results = data.results.concat(r.body.results || []);
       data.total = r.body.total;
       renderFiltered();
     })
-    .catch(function () { isLoadingMore = false; });
+    .catch(function () { isLoadingMore = false; showLoadMoreError(); });
 }
 
 document.getElementById("resultsBody").addEventListener("click", function (e) {
@@ -810,9 +827,22 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
     offset: 0, limit: PAGE_SIZE
   }).toString();
 
+  // Real supplier searches can take a while, and the skeleton alone looks
+  // identical whether it's been 2 seconds or 20 - people assume it's hung
+  // and refresh, which just restarts the same slow search. Say something
+  // straight away, then escalate once it's taken longer than most searches do.
+  var statusEl = document.getElementById("searchStatus");
+  function setStatus(text) { if (statusEl) statusEl.textContent = text; }
+  setStatus("Checking live prices in " + destination + "…");
+  var stillSearchingTimer = setTimeout(function () {
+    setStatus("Still searching — this can take up to 30 seconds.");
+  }, 8000);
+  function stopStatus() { clearTimeout(stillSearchingTimer); setStatus(""); }
+
   fetch(url)
     .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
     .then(function (r) {
+      stopStatus();
       if (!r.ok) {
         renderState("Couldn't load results", r.body && r.body.error ? r.body.error : "Please try again shortly.", destination);
         return;
@@ -822,6 +852,7 @@ document.getElementById("resultsBody").addEventListener("click", function (e) {
       renderResults(r.body);
     })
     .catch(function () {
+      stopStatus();
       renderState("Couldn't load results", "Please check your connection and try again.", destination);
     });
 })();
