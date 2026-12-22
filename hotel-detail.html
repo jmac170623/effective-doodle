@@ -272,7 +272,7 @@
     </p>
     <div class="guest-modal-actions">
       <button type="button" class="btn btn-outline" id="guestModalCancel">Cancel</button>
-      <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to secure payment</button>
+      <button type="button" class="btn btn-primary" id="guestModalContinue">Continue to payment</button>
     </div>
   </div>
 </div>
@@ -672,6 +672,12 @@ function renderHotelExtra(data) {
 
   function roomCardHtml(room, photos, index, paymentsEnabled, variantLabel) {
     var displayName = stripParens(room.name) || room.name;
+    // What actually goes in front of the guest at the most sensitive moments
+    // (the enquiry message, the review dialog) should match the cleaned-up
+    // name and variant label the card itself shows, not the supplier's raw
+    // "Standard Double room (shared bathroom) (full double bed)" string.
+    var cleanRoomName = variantLabel ? displayName + " – " + variantLabel : displayName;
+    var totalGuestsForRoom = occupancy.numOfAdults + (occupancy.childAges || []).length;
     var extraPhotos = photos.slice(1);
     var lightboxPhotos = photos.map(function (p) { return { full: p.full, label: p.label || "" }; });
     var photoHtml = photos.length
@@ -691,12 +697,12 @@ function renderHotelExtra(data) {
         '</div>'
       : "";
     var ratesHtml = room.rates.map(function (rate) {
-      var enquireMsg = "I'd like to book: " + name + ", " + room.name + " (" + destination + ", " +
+      var enquireMsg = "I'd like to book: " + name + ", " + cleanRoomName + " (" + destination + ", " +
         formatDate(checkIn) + " to " + formatDate(checkOut) + ", " + formatPrice(rate.totalRate) + ").";
       var ctaHtml;
       if (paymentsEnabled) {
         var payload = {
-          hotelId: hotelId, hotelName: name, roomName: room.name, roomId: room.roomId,
+          hotelId: hotelId, hotelName: name, roomName: cleanRoomName, roomId: room.roomId,
           rateId: rate.rateId, recommendationId: rate.recommendationId, token: token, correlationId: correlationId,
           totalRate: convertedAmount(rate.totalRate), currency: currentCurrencyCode(),
           checkIn: checkIn, checkOut: checkOut, destination: destination, guestsLabel: guestsLabel,
@@ -721,6 +727,7 @@ function renderHotelExtra(data) {
           '<span class="price-amount">' + formatPrice(rate.totalRate) + '</span>' +
           '<span class="price-unit">total' + (nights ? ' · ' + nights + (nights === 1 ? ' night' : ' nights') : '') + '</span>' +
           (nights > 1 ? '<span class="price-per-night">' + formatPrice(rate.totalRate / nights) + ' per night</span>' : '') +
+          '<span class="price-per-night">for ' + totalGuestsForRoom + (totalGuestsForRoom === 1 ? ' guest' : ' guests') + '</span>' +
         '</span>' +
         ctaHtml +
       '</div>';
