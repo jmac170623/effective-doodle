@@ -202,6 +202,7 @@
       <img src="assets/logo-wordmark.webp" alt="365 Travel.co" class="logo-wordmark">
     </a>
     <div class="header-actions">
+      <span id="authNav" class="auth-nav"></span>
       <a href="index.html#search" class="btn btn-outline">Edit Search</a>
     </div>
   </div>
@@ -240,6 +241,8 @@
 
 <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">&#8593;</button>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/auth.js?v=20261224a"></script>
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
 

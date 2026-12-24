@@ -238,6 +238,8 @@ input, select, textarea { font-family: inherit; font-size: 1rem; }
 .nav-link.active { color: var(--gold-dark); }
 
 .header-actions { display: flex; align-items: center; gap: 12px; }
+.auth-nav { display: flex; align-items: center; gap: 14px; }
+button.nav-link { background: none; border: none; font: inherit; cursor: pointer; }
 .header-actions .btn { min-height: 40px; padding: 8px 20px; font-size: var(--text-sm); }
 .header-actions .header-search-cta {
   opacity: 0; visibility: hidden; transform: translateY(-4px);
