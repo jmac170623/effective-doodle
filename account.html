@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In | 365 Travel</title>
+<meta name="description" content="Sign in or create an account with 365 Travel to view your bookings.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=20261217b">
+<style>
+  .account-card {
+    max-width: 440px; margin: 0 auto; background: #fff; border-radius: var(--radius-md);
+    border: 1px solid var(--border); padding: 40px 36px;
+  }
+  .account-card h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  .account-card .muted { margin-bottom: 24px; }
+  .account-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .account-tab {
+    flex: 1; text-align: center; padding: 10px 0; font-weight: 500; font-size: var(--text-sm);
+    color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+    background: none; border-left: none; border-right: none; border-top: none; font-family: var(--font-body);
+  }
+  .account-tab.active { color: var(--ink); border-bottom-color: var(--gold-dark); }
+  .account-form .field { margin-bottom: 16px; }
+  .account-form label { display: block; font-size: var(--text-sm); font-weight: 500; margin-bottom: 6px; }
+  .account-form input {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: var(--text-sm); font-family: var(--font-body);
+  }
+  .account-form input[aria-invalid="true"] { border-color: var(--danger, #b3261e); }
+  .account-form .error { display: block; color: var(--danger, #b3261e); font-size: .82rem; margin-top: 4px; min-height: 1.2em; }
+  .account-submit { width: 100%; margin-top: 6px; }
+  .account-note { margin-top: 18px; font-size: .88rem; color: var(--muted); text-align: center; }
+  .account-status { text-align: center; padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">
+      <img src="assets/logo-wordmark.webp" alt="365 Travel.co" class="logo-wordmark">
+    </a>
+    <div class="header-actions">
+      <span id="authNav" class="auth-nav"></span>
+      <a href="index.html" class="btn btn-outline">Back to Site</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section">
+    <div class="container">
+      <div class="account-card" id="accountCard">
+        <div class="account-tabs" role="tablist">
+          <button type="button" class="account-tab active" id="tabSignIn" role="tab" aria-selected="true">Sign in</button>
+          <button type="button" class="account-tab" id="tabSignUp" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <div id="signInView">
+          <h1>Welcome back</h1>
+          <p class="muted">Sign in to see your bookings.</p>
+          <form class="account-form" id="signInForm" novalidate>
+            <div class="field">
+              <label for="signInEmail">Email</label>
+              <input type="email" id="signInEmail" autocomplete="email" required>
+              <span class="error" id="signInEmailError" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="signInPassword">Password</label>
+              <input type="password" id="signInPassword" autocomplete="current-password" required>
+              <span class="error" id="signInPasswordError" role="alert"></span>
+            </div>
+            <span class="error" id="signInFormError" role="alert"></span>
+            <button type="submit" class="btn btn-primary account-submit" id="signInSubmit">Sign in</button>
+          </form>
+        </div>
+
+        <div id="signUpView" hidden>
+          <h1>Create your account</h1>
+          <p class="muted">Keep track of your bookings in one place.</p>
+          <form class="account-form" id="signUpForm" novalidate>
+            <div class="field">
+              <label for="signUpName">Full name</label>
+              <input type="text" id="signUpName" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="signUpEmail">Email</label>
+              <input type="email" id="signUpEmail" autocomplete="email" required>
+              <span class="error" id="signUpEmailError" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="signUpPassword">Password</label>
+              <input type="password" id="signUpPassword" autocomplete="new-password" required minlength="6">
+              <span class="error" id="signUpPasswordError" role="alert"></span>
+            </div>
+            <span class="error" id="signUpFormError" role="alert"></span>
+            <button type="submit" class="btn btn-primary account-submit" id="signUpSubmit">Create account</button>
+          </form>
+          <p class="account-note">By creating an account you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+        </div>
+
+        <div id="statusView" hidden>
+          <div class="account-status">
+            <h1 id="statusHeading"></h1>
+            <p class="muted" id="statusBody"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-bottom">
+    <p>&copy; <span id="year"></span> 365Travel.co. All rights reserved.</p>
+    <ul class="footer-legal">
+      <li><a href="privacy.html">Privacy Policy</a></li>
+      <li><a href="terms.html">Terms of Service</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/auth.js?v=20261224a"></script>
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var nextUrl = params.get("next") || "my-bookings.html";
+
+  // If there's already a session, there's nothing to do here.
+  window.sb.auth.getSession().then(function (r) {
+    if (r.data && r.data.session) window.location.href = nextUrl;
+  });
+
+  var tabSignIn = document.getElementById("tabSignIn");
+  var tabSignUp = document.getElementById("tabSignUp");
+  var signInView = document.getElementById("signInView");
+  var signUpView = document.getElementById("signUpView");
+
+  function showTab(which) {
+    var signIn = which === "signIn";
+    signInView.hidden = !signIn;
+    signUpView.hidden = signIn;
+    tabSignIn.classList.toggle("active", signIn);
+    tabSignUp.classList.toggle("active", !signIn);
+    tabSignIn.setAttribute("aria-selected", String(signIn));
+    tabSignUp.setAttribute("aria-selected", String(!signIn));
+  }
+  tabSignIn.addEventListener("click", function () { showTab("signIn"); });
+  tabSignUp.addEventListener("click", function () { showTab("signUp"); });
+
+  function showStatus(heading, body) {
+    document.getElementById("signInView").hidden = true;
+    document.getElementById("signUpView").hidden = true;
+    document.getElementById("statusView").hidden = false;
+    document.getElementById("statusHeading").textContent = heading;
+    document.getElementById("statusBody").textContent = body;
+  }
+
+  function friendlyError(err) {
+    var msg = (err && err.message) || "Something went wrong. Please try again.";
+    if (/invalid login credentials/i.test(msg)) return "That email or password isn't right.";
+    if (/already registered/i.test(msg)) return "There's already an account with that email - try signing in instead.";
+    if (/password should be at least/i.test(msg)) return "Password needs to be at least 6 characters.";
+    return msg;
+  }
+
+  document.getElementById("signInForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var btn = document.getElementById("signInSubmit");
+    var errEl = document.getElementById("signInFormError");
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Signing in…";
+    window.sb.auth.signInWithPassword({
+      email: document.getElementById("signInEmail").value.trim(),
+      password: document.getElementById("signInPassword").value
+    }).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+      if (r.error) { errEl.textContent = friendlyError(r.error); return; }
+      window.location.href = nextUrl;
+    });
+  });
+
+  document.getElementById("signUpForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var btn = document.getElementById("signUpSubmit");
+    var errEl = document.getElementById("signUpFormError");
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Creating account…";
+    window.sb.auth.signUp({
+      email: document.getElementById("signUpEmail").value.trim(),
+      password: document.getElementById("signUpPassword").value,
+      options: { data: { full_name: document.getElementById("signUpName").value.trim() } }
+    }).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Create account";
+      if (r.error) { errEl.textContent = friendlyError(r.error); return; }
+      // A project with email confirmation on returns a user but no session
+      // until the link is clicked; one with it off returns a session right
+      // away, so this covers both without needing to know which is set.
+      if (r.data && r.data.session) {
+        window.location.href = nextUrl;
+      } else {
+        showStatus("Check your email", "We've sent a confirmation link to " + document.getElementById("signUpEmail").value.trim() + ". Click it to finish creating your account.");
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

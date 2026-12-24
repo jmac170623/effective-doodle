@@ -87,6 +87,7 @@
     </nav>
 
     <div class="header-actions">
+      <span id="authNav" class="auth-nav"></span>
       <label for="currencySelect" class="visually-hidden">Currency</label>
       <select id="currencySelect" class="currency-select js-customselect" aria-label="Currency">
         <option value="GBP" selected>GBP £</option>
@@ -388,6 +389,8 @@
   <a href="#search" class="btn btn-primary btn-block btn-badge"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>Search Stays</a>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/auth.js?v=20261224a"></script>
 <script src="js/script.js?v=20261217b"></script>
 <script>
 (function () {

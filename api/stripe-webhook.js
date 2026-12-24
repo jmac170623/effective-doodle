@@ -139,6 +139,49 @@ async function sendCustomerConfirmationEmail(details) {
   }
 }
 
+// Best-effort: a logged-in guest's "My Bookings" page is a convenience, not
+// part of the actual booking - this must never block or fail the real
+// ZentrumHub booking above it. Uses plain fetch against Supabase's REST API
+// rather than adding the supabase-js dependency for one write. on_conflict
+// upserts on stripe_session_id so a Stripe webhook retry updates the same
+// row instead of creating a duplicate.
+async function saveBookingRecord(session, m, result, customerEmail, status) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const row = {
+    user_id: m.userId || null,
+    email: customerEmail || "",
+    stripe_session_id: session.id,
+    booking_ref_id: result.bookingId ? String(result.bookingId) : null,
+    confirmation_number: result.hotelConfirmationNumber || result.providerConfirmationNumber || null,
+    status: status,
+    hotel_id: m.hotelId || null,
+    hotel_name: m.hotelName || null,
+    room_name: m.roomName || null,
+    check_in: m.checkIn || null,
+    check_out: m.checkOut || null,
+    total_amount: (session.amount_total || 0) / 100,
+    currency: String(session.currency || "").toUpperCase(),
+  };
+  try {
+    const res = await fetch(process.env.SUPABASE_URL + "/rest/v1/bookings?on_conflict=stripe_session_id", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY,
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(function () { return ""; });
+      console.warn("saveBookingRecord " + session.id + ": " + res.status + " " + body.slice(0, 300));
+    }
+  } catch (err) {
+    console.warn("saveBookingRecord " + session.id + " threw: " + (err && err.message));
+  }
+}
+
 function sleep(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
@@ -394,6 +437,7 @@ module.exports = async function handler(req, res) {
 
     if (result.success) {
       const stillPending = result.bookingStatus && BOOKING_CONFIRMED.indexOf(result.bookingStatus) === -1;
+      await saveBookingRecord(session, m, result, customerEmail, stillPending ? "pending" : "confirmed");
       const emailSent = Boolean(process.env.RESEND_API_KEY) && Boolean(customerEmail);
       if (emailSent) {
         await sendCustomerConfirmationEmail({

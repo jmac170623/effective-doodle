@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings | 365 Travel</title>
+<meta name="description" content="View your bookings with 365 Travel.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=20261217b">
+<style>
+  .bookings-head { margin-bottom: 28px; }
+  .booking-card {
+    background: #fff; border-radius: var(--radius-md); border: 1px solid var(--border);
+    padding: 22px 24px; margin-bottom: 16px; display: flex; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .booking-main h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .booking-main .muted { font-size: var(--text-sm); }
+  .booking-side { text-align: right; min-width: 140px; }
+  .booking-side .price { font-size: 1.1rem; font-weight: 600; }
+  .booking-status {
+    display: inline-block; font-size: .78rem; font-weight: 500; padding: 3px 10px;
+    border-radius: 999px; margin-bottom: 8px;
+  }
+  .booking-status.confirmed { background: rgba(46,107,63,.1); color: var(--success); }
+  .booking-status.cancelled { background: rgba(179,38,30,.1); color: var(--danger, #b3261e); }
+  .booking-status.pending { background: var(--cream-alt); color: var(--muted); }
+  .booking-ref { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">
+      <img src="assets/logo-wordmark.webp" alt="365 Travel.co" class="logo-wordmark">
+    </a>
+    <div class="header-actions">
+      <span id="authNav" class="auth-nav"></span>
+      <a href="index.html" class="btn btn-outline">Back to Site</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section">
+    <div class="container">
+      <div class="bookings-head">
+        <span class="eyebrow">Account</span>
+        <h1>My bookings</h1>
+      </div>
+      <div id="bookingsBody">
+        <div class="results-state" role="status"><p class="muted">Loading your bookings…</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-bottom">
+    <p>&copy; <span id="year"></span> 365Travel.co. All rights reserved.</p>
+    <ul class="footer-legal">
+      <li><a href="privacy.html">Privacy Policy</a></li>
+      <li><a href="terms.html">Terms of Service</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/auth.js?v=20261224a"></script>
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+(function () {
+  var escapeHtml = window.AUTH.escapeHtml;
+  var body = document.getElementById("bookingsBody");
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function formatPrice(amount, currency) {
+    if (amount == null) return "";
+    try {
+      return Number(amount).toLocaleString(undefined, { style: "currency", currency: (currency || "USD").toUpperCase() });
+    } catch (e) {
+      return (currency || "") + " " + amount;
+    }
+  }
+
+  function statusLabel(status) {
+    if (status === "cancelled") return "Cancelled";
+    if (status === "pending") return "Pending confirmation";
+    return "Confirmed";
+  }
+
+  function renderBookings(bookings) {
+    if (!bookings.length) {
+      body.innerHTML = '<div class="results-state"><p class="muted">You don\'t have any bookings yet.</p>' +
+        '<p><a href="index.html#search" class="btn btn-primary">Find a stay</a></p></div>';
+      return;
+    }
+    body.innerHTML = bookings.map(function (b) {
+      return '<article class="booking-card">' +
+        '<div class="booking-main">' +
+          '<h3>' + escapeHtml(b.hotel_name || "Hotel booking") + '</h3>' +
+          '<p class="muted">' + escapeHtml(b.room_name || "") + '</p>' +
+          '<p class="muted">' + escapeHtml(formatDate(b.check_in)) + ' to ' + escapeHtml(formatDate(b.check_out)) + '</p>' +
+          (b.confirmation_number ? '<p class="booking-ref">Confirmation: ' + escapeHtml(b.confirmation_number) + '</p>' : '') +
+        '</div>' +
+        '<div class="booking-side">' +
+          '<span class="booking-status ' + escapeHtml(b.status || "confirmed") + '">' + escapeHtml(statusLabel(b.status)) + '</span>' +
+          '<div class="price">' + escapeHtml(formatPrice(b.total_amount, b.currency)) + '</div>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  window.sb.auth.getSession().then(function (r) {
+    var session = r.data && r.data.session;
+    if (!session) {
+      window.location.href = "account.html?next=" + encodeURIComponent("my-bookings.html");
+      return;
+    }
+    window.sb.from("bookings").select("*").order("check_in", { ascending: false }).then(function (r2) {
+      if (r2.error) {
+        body.innerHTML = '<div class="results-state"><p class="muted">Couldn\'t load your bookings. Please try again shortly.</p></div>';
+        return;
+      }
+      renderBookings(r2.data || []);
+    });
+  });
+})();
+</script>
+</body>
+</html>

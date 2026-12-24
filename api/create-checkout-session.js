@@ -203,6 +203,7 @@ module.exports = async function handler(req, res) {
         baseRate: String(supplier.totalRate),
         numOfAdults: String(body.numOfAdults || 1),
         childAges: JSON.stringify(body.childAges || []),
+        userId: body.userId ? String(body.userId).slice(0, 100) : "",
         ...guestMetadata(body),
       },
     });
