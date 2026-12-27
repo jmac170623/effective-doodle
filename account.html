@@ -14,12 +14,34 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=20261217b">
 <style>
+  .account-section { padding: 0; }
+  .account-section .container { max-width: none; padding: 0; }
+  .account-split {
+    display: grid; grid-template-columns: 1.1fr 1fr;
+    min-height: calc(100vh - var(--header-h) - 160px);
+  }
+  .account-hero {
+    position: relative; display: flex; align-items: flex-end;
+    padding: 56px; color: #f3efe6;
+    background:
+      linear-gradient(180deg, rgba(20,24,31,.12) 0%, rgba(20,24,31,.6) 100%),
+      url("assets/hero-bg.jpg?v=20261116b") center 55% / cover no-repeat;
+  }
+  .account-hero-copy { max-width: 26ch; text-shadow: 0 2px 18px rgba(0,0,0,.55), 0 1px 4px rgba(0,0,0,.5); }
+  .account-hero-copy h2 { font-size: 2.1rem; line-height: 1.12; color: #fdfbf6; margin-bottom: 12px; text-wrap: balance; }
+  .account-hero-copy p { font-size: 1rem; line-height: 1.5; color: rgba(253,251,246,.92); }
+  .account-panel { display: flex; align-items: center; justify-content: center; padding: 56px 32px; }
   .account-card {
-    max-width: 440px; margin: 0 auto; background: #fff; border-radius: var(--radius-md);
+    max-width: 420px; width: 100%; background: #fff; border-radius: var(--radius-md);
     border: 1px solid var(--border); padding: 40px 36px;
   }
   .account-card h1 { font-size: 1.5rem; margin-bottom: 4px; }
   .account-card .muted { margin-bottom: 24px; }
+  @media (max-width: 860px) {
+    .account-split { grid-template-columns: 1fr; min-height: 0; }
+    .account-hero { display: none; }
+    .account-panel { padding: 32px 20px; }
+  }
   .account-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
   .account-tab {
     flex: 1; text-align: center; padding: 10px 0; font-weight: 500; font-size: var(--text-sm);
@@ -57,8 +79,16 @@
 </header>
 
 <main id="main">
-  <section class="section">
+  <section class="section account-section">
     <div class="container">
+      <div class="account-split">
+        <aside class="account-hero">
+          <div class="account-hero-copy">
+            <h2>Every stay, one place to find it.</h2>
+            <p>Save your details, track upcoming trips, and pull up any booking in seconds - no digging through old emails.</p>
+          </div>
+        </aside>
+        <div class="account-panel">
       <div class="account-card" id="accountCard">
         <div class="account-tabs" role="tablist">
           <button type="button" class="account-tab active" id="tabSignIn" role="tab" aria-selected="true">Sign in</button>
@@ -113,6 +143,8 @@
             <h1 id="statusHeading"></h1>
             <p class="muted" id="statusBody"></p>
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>
