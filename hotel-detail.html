@@ -20,8 +20,9 @@
     padding: 22px 24px; margin-bottom: 18px; display: flex; gap: 20px;
   }
   .room-photo-wrap { width: 160px; flex-shrink: 0; }
-  .room-photo { width: 160px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; }
+  .room-photo { width: 160px; height: 120px; border-radius: var(--radius-sm); overflow: hidden; position: relative; }
   .room-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-fallback-icon { position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; color: rgba(255, 255, 255, .5); }
   .room-gallery-toggle { display: block; margin-top: 8px; font-size: .78rem; }
   .lightbox {
     position: fixed; inset: 0; background: rgba(15,17,21,.92); z-index: 1000;
@@ -183,6 +184,10 @@
     margin-top: 6px; font-size: .85rem; font-weight: 600; color: var(--gold-dark);
     background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;
   }
+  /* The collapsed "About this hotel" text fades out over its last 40px, so
+     a plain 6px gap left "Read more" sitting right against the still-faintly-
+     visible tail of the clipped line, reading as overlapping text. */
+  .about-text + .section-toggle { margin-top: 16px; }
   .amenities-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .amenities-grid[hidden] { display: none; }
   .amenities-grid + .amenities-grid { margin-top: 8px; }
@@ -318,6 +323,20 @@ function escapeHtml(s) {
   });
 }
 
+// A gallery or room photo that fails to load (dead supplier link, CDN
+// hiccup) should read as a handled case, not a browser's broken-image icon.
+function handlePhotoError(img) {
+  var wrap = img.parentElement;
+  img.remove();
+  if (wrap) {
+    wrap.style.background = "linear-gradient(135deg, #2c3e50, #4c6a7a)";
+    wrap.insertAdjacentHTML("afterbegin",
+      '<svg class="photo-fallback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M9 13h1M14 9h1M14 13h1M10 21v-4h4v4"/>' +
+      '</svg>');
+  }
+}
+
 function renderState(title, message, action) {
   document.getElementById("roomsBody").innerHTML =
     '<div class="results-state"><h2>' + escapeHtml(title) + '</h2><p class="muted">' + escapeHtml(message) + '</p>' +
@@ -432,7 +451,7 @@ function renderHotelExtra(data) {
     var extra = images.length - 1 - thumbs.length;
 
     html += '<a class="gallery-hero" href="' + escapeHtml(hero.full) + '" data-gallery-index="0">' +
-      '<img src="' + escapeHtml(hero.thumb) + '" alt="' + escapeHtml(hero.label) + '" loading="lazy">' +
+      '<img src="' + escapeHtml(hero.thumb) + '" alt="' + escapeHtml(hero.label) + '" loading="lazy" onerror="handlePhotoError(this)">' +
     '</a>';
 
     if (thumbs.length) {
@@ -440,7 +459,7 @@ function renderHotelExtra(data) {
         thumbs.map(function (img, i) {
           var isLast = i === thumbs.length - 1;
           return '<a href="' + escapeHtml(img.full) + '" data-gallery-index="' + (i + 1) + '">' +
-            '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy">' +
+            '<img src="' + escapeHtml(img.thumb) + '" alt="' + escapeHtml(img.label) + '" loading="lazy" onerror="handlePhotoError(this)">' +
             (isLast && extra > 0 ? '<span class="gallery-more">+' + extra + '</span>' : '') +
           '</a>';
         }).join("") +
@@ -685,7 +704,7 @@ function renderHotelExtra(data) {
     var lightboxPhotos = photos.map(function (p) { return { full: p.full, label: p.label || "" }; });
     var photoHtml = photos.length
       ? '<div class="room-photo-wrap">' +
-          '<div class="room-photo"><img src="' + escapeHtml(photos[0].thumb) + '" alt="" loading="lazy"></div>' +
+          '<div class="room-photo"><img src="' + escapeHtml(photos[0].thumb) + '" alt="" loading="lazy" onerror="handlePhotoError(this)"></div>' +
           (extraPhotos.length
             ? '<button type="button" class="section-toggle room-gallery-toggle" data-photos=\'' + escapeHtml(JSON.stringify(lightboxPhotos)) + '\'>See more photos</button>'
             : "") +
