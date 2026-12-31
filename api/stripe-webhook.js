@@ -186,12 +186,27 @@ function sleep(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+// ZentrumHub's sandbox has repeatedly hung (not errored - just never
+// responded) rather than failed fast. Without a hard per-call timeout, a
+// single stuck fetch silently eats the whole 30s Vercel budget before this
+// function's own try/catch ever gets a turn, which skips the "email Jack to
+// book manually" fallback below entirely - the one thing that's supposed to
+// catch exactly this kind of failure. This makes a hang behave like any
+// other provider error instead: fast, caught, and reported.
+function fetchWithTimeout(url, opts, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+  return fetch(url, Object.assign({}, opts, { signal: controller.signal }))
+    .finally(function () { clearTimeout(timer); });
+}
+
 // Terminal states per ZentrumHub's BookingStatus enum - once we see one of
 // these there's no point polling further.
 const BOOKING_CONFIRMED = ["Confirmed"];
 const BOOKING_TERMINAL_FAILED = ["Failed", "Cancelled", "CancellationFailed"];
 
 async function bookWithZentrumHub(session, m) {
+  const startedAt = Date.now();
   const apiKey = process.env.ZENTRUMHUB_API_KEY;
   const accountId = process.env.ZENTRUMHUB_ACCOUNT_ID;
   const channelId = process.env.ZENTRUMHUB_CHANNEL_ID;
@@ -288,7 +303,7 @@ async function bookWithZentrumHub(session, m) {
   if (m.recommendationId) {
     let priceRes, priceData;
     try {
-      priceRes = await fetch(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers });
+      priceRes = await fetchWithTimeout(base + "/price/recommendation/" + encodeURIComponent(m.recommendationId), { method: "GET", headers: headers }, 8000);
       priceData = await priceRes.json().catch(function () { return {}; });
     } catch (err) {
       return { success: false, stage: "pricing", detail: { message: err && err.message } };
@@ -331,14 +346,24 @@ async function bookWithZentrumHub(session, m) {
     console.warn("bookWithZentrumHub " + session.id + ": no recommendationId, skipping the (otherwise mandatory) pricing check");
   }
 
-  const bookInitRes = await fetch(base + "/bookinit", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
-  const bookInitData = await bookInitRes.json().catch(function () { return {}; });
+  let bookInitRes, bookInitData;
+  try {
+    bookInitRes = await fetchWithTimeout(base + "/bookinit", { method: "POST", headers: headers, body: JSON.stringify(bookBody) }, 8000);
+    bookInitData = await bookInitRes.json().catch(function () { return {}; });
+  } catch (err) {
+    return { success: false, stage: "bookinit", detail: { message: err && err.message } };
+  }
   if (!bookInitRes.ok || bookInitData.bookingStatus === "Failed") {
     return { success: false, stage: "bookinit", detail: bookInitData };
   }
 
-  const bookRes = await fetch(base + "/book", { method: "POST", headers: headers, body: JSON.stringify(bookBody) });
-  const bookData = await bookRes.json().catch(function () { return {}; });
+  let bookRes, bookData;
+  try {
+    bookRes = await fetchWithTimeout(base + "/book", { method: "POST", headers: headers, body: JSON.stringify(bookBody) }, 8000);
+    bookData = await bookRes.json().catch(function () { return {}; });
+  } catch (err) {
+    return { success: false, stage: "book", detail: { message: err && err.message } };
+  }
   if (!bookRes.ok || bookData.bookingStatus === "Failed") {
     return { success: false, stage: "book", detail: bookData };
   }
@@ -360,13 +385,17 @@ async function bookWithZentrumHub(session, m) {
   let bookingStatus = bookData.bookingStatus || null;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (BOOKING_CONFIRMED.indexOf(bookingStatus) !== -1 || BOOKING_TERMINAL_FAILED.indexOf(bookingStatus) !== -1) break;
+    // Leaves room for the Supabase write, the two emails, and the response
+    // itself after this returns - all of which happen after this function,
+    // still inside the same 30s budget as the calls above.
+    if (Date.now() - startedAt > 18000) break;
     await sleep(4000);
     try {
-      const detailsRes = await fetch("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
+      const detailsRes = await fetchWithTimeout("https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails", {
         method: "POST",
         headers: headers,
         body: JSON.stringify({ channelId: channelId, bookingId: bookingId }),
-      });
+      }, 5000);
       if (detailsRes.ok) {
         details = await detailsRes.json();
         const hotelBooking = details && details.hotelBooking;
